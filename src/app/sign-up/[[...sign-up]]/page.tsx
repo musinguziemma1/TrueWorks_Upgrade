@@ -50,7 +50,7 @@ export default function SignUpPage() {
               handshake. The no-html-link-for-pages rule does not apply here. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a
-            href="/api/auth/google?redirect=/account"
+            href="/api/auth/google"
             className="flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-border bg-white text-sm font-medium text-foreground transition-colors hover:bg-surface"
           >
             <GoogleIcon className="h-5 w-5" />

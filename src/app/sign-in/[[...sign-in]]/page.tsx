@@ -131,8 +131,9 @@ export default function SignInPage() {
         <div className="mb-4">
           {/* Google sign-in must be a full document navigation: /api/auth/google
               responds with a 302 to Google, which the client router cannot follow. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a
-            href={`/api/auth/google?redirect=${encodeURIComponent(redirect)}`}
+            href="/api/auth/google"
             className="flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-border bg-white text-sm font-medium text-foreground transition-colors hover:bg-surface"
           >
             <GoogleIcon className="h-5 w-5" />

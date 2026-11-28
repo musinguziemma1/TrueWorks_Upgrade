@@ -120,14 +120,7 @@ export async function GET(req: NextRequest) {
   }
 
   if (pathname === "/google") {
-    const redirectPath = url.searchParams.get("redirect") ?? "/account";
-    // Convert relative redirect to absolute so the IAM redirects back to the
-    // correct domain after Google auth (not to the Convex site).
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || url.origin;
-    const redirect = redirectPath.startsWith("http")
-      ? redirectPath
-      : new URL(redirectPath, siteUrl).toString();
-    const res = await fetch(`${getIamBase()}/oauth/google?redirect=${encodeURIComponent(redirect)}`, {
+    const res = await fetch(`${getIamBase()}/oauth/google`, {
       method: "GET",
       redirect: "manual",
     });
@@ -143,11 +136,32 @@ export async function GET(req: NextRequest) {
       method: "GET",
       redirect: "manual",
     });
-    const location = res.headers.get("location");
-    if (location) {
-      const response = NextResponse.redirect(location, { status: 302 });
+    if (res.status === 302 && res.headers.has("location") && res.headers.has("set-cookie")) {
+      // Commit a same-origin document before navigating so the next request
+      // includes the Strict session cookies after the cross-site Google callback.
+      const response = new NextResponse(
+        `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="refresh" content="0; url=/api/auth/google/complete">
+  <title>Continue to TrueWorks</title>
+</head>
+<body><a href="/api/auth/google/complete">Continue to TrueWorks</a></body>
+</html>`,
+        {
+          headers: {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "no-store",
+            "Referrer-Policy": "no-referrer",
+          },
+        },
+      );
       forwardSetCookies(response, res);
       return response;
+    }
+    if (res.status === 302) {
+      return NextResponse.json({ error: "Google sign-in did not create a session." }, { status: 502 });
     }
     return proxyIamResponse(res);
   }
