@@ -7,7 +7,11 @@ type PaymentStatus = "pending" | "completed" | "failed" | "refunded";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Infer the gateway provider from an order's stored payment id / method. */
+/**
+ * Infer the gateway provider from an order's stored payment id / method.
+ * The "stripe" branch only labels historical orders paid before the Stripe
+ * integration was removed.
+ */
 function inferProvider(opts: { paymentId?: string; paymentMethod?: string }): string {
   const pid = opts.paymentId ?? "";
   if (pid.startsWith("pi_") || pid.startsWith("pay_") || pid.startsWith("sub_")) return "stripe";

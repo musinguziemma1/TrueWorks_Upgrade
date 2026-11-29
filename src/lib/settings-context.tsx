@@ -34,7 +34,6 @@ interface Settings {
   currency: string
   taxRate: number
   pesapalEnabled: boolean
-  stripeEnabled: boolean
   taxAutoCalculate: boolean
   currencyAutoConvert: boolean
   conversionRate: number
@@ -86,7 +85,6 @@ const defaultSettings: Settings = {
   currency: "USD",
   taxRate: 18,
   pesapalEnabled: true,
-  stripeEnabled: true,
   taxAutoCalculate: true,
   currencyAutoConvert: true,
   conversionRate: 0,

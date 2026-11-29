@@ -11,7 +11,6 @@ const PESAPAL_TOKEN_URL =
 const PESAPAL_REFUND_URL =
   process.env.PESAPAL_REFUND_URL ?? `${PESAPAL_BASE_URL}/Transactions/RefundRequest`;
 const PESAPAL_STATUS_URL = `${PESAPAL_BASE_URL}/Transactions/GetTransactionStatus`;
-const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY ?? "";
 
 const SETTING_TOKEN = "pesapalToken";
 const SETTING_TOKEN_EXPIRY = "pesapalTokenExpiry";
@@ -165,37 +164,6 @@ async function requestProviderRefund(
   const payment = payments[0];
   if (!payment) return { ok: true, provider: "unknown" };
 
-  if (payment.provider === "stripe") {
-    if (!STRIPE_SECRET_KEY) {
-      return { ok: false, provider: "stripe", error: "STRIPE_SECRET_KEY not configured" };
-    }
-    const chargeId = (payment.metadata as Record<string, unknown> | undefined)?.latest_charge;
-    if (typeof chargeId !== "string" || !chargeId) {
-      return { ok: false, provider: "stripe", error: "missing latest_charge on payment" };
-    }
-    try {
-      const res = await fetch(`https://api.stripe.com/v1/charges/${chargeId}/refund`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${STRIPE_SECRET_KEY}`,
-          "Content-Type": "application/x-www-form-urlencoded",
-        },
-        body: new URLSearchParams({ amount: String(Math.round(order.total * 100)) }).toString(),
-      });
-      if (res.ok) return { ok: true, provider: "stripe" };
-      const err = (await res.json().catch(() => ({}))) as {
-        error?: { message?: string };
-      };
-      return {
-        ok: false,
-        provider: "stripe",
-        error: err.error?.message ?? `HTTP ${res.status}`,
-      };
-    } catch (e) {
-      return { ok: false, provider: "stripe", error: e instanceof Error ? e.message : String(e) };
-    }
-  }
-
   if (payment.provider === "pesapal") {
     try {
       const token = await getPesapalToken(ctx);
@@ -248,5 +216,16 @@ async function requestProviderRefund(
     }
   }
 
-  return { ok: true, provider: payment.provider };
+  // Manual / in-system payments have no gateway to reverse.
+  if (payment.provider === "manual") return { ok: true, provider: "manual" };
+
+  // Any other provider (e.g. historical Stripe payments from before the Stripe
+  // integration was removed) cannot be reversed automatically. Report it as a
+  // failure so admins get a "Manual Refund Required" notification instead of
+  // the refund being silently reported as completed.
+  return {
+    ok: false,
+    provider: payment.provider,
+    error: "automatic refunds are not supported for this provider",
+  };
 }

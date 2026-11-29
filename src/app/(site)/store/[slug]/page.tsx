@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { api } from "@convex/_generated/api";
 import { convexServer } from "@/lib/convex-server";
 import ProductDetail from "./content";
+import { serializeJsonLd } from "@/lib/json-ld";
 
 // Product detail pages are served from cache for 5 minutes to keep cold
 // requests fast; a product edit can nudge revalidation via on-demand revalidate.
@@ -162,11 +163,9 @@ export default async function ProductDetailPage({ params }: Props) {
       {jsonLd && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: Array.isArray(jsonLd)
-              ? jsonLd.map((j) => JSON.stringify(j)).join("\n")
-              : JSON.stringify(jsonLd),
-          }}
+          // Editor-controlled product data: serializeJsonLd escapes `<` so a
+          // product name can never close the script tag (stored XSS).
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         />
       )}
       <ProductDetail initialProduct={product} />

@@ -1,4 +1,4 @@
-import { mutation, query } from "./_generated/server";
+import { internalQuery, mutation, query } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import { requireAdmin, requireAdminSilent } from "./users";
@@ -20,7 +20,11 @@ export const list = query({
   },
 });
 
-export const listActive = query({
+/**
+ * Server-only: the full active mailing list for newsletter sends. Internal so
+ * the subscriber list can never be downloaded through the public API.
+ */
+export const listActive = internalQuery({
   args: {},
   handler: async (ctx) => {
     const all = await ctx.db.query("subscribers").collect();

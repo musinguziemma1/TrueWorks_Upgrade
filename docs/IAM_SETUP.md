@@ -88,6 +88,29 @@ These are unused now and can be deleted from your Vercel/Convex project settings
 `@clerk/nextjs` and `svix` were removed from `package.json`; the only reference to
 `CONVEX_AUTH_ISSUER` (the IAM issuer) remains and is already set.
 
+Stripe was removed as a payment provider. These variables are no longer read and
+can be deleted from Vercel/Convex: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`,
+`NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`. Also delete the webhook endpoint pointing at
+`/stripe/webhook` in the Stripe dashboard.
+
+---
+
+## 3b. Trusted client IP (`IAM_PROXY_SECRET`) — recommended
+
+Browsers reach the IAM through the Next.js `/api/auth` proxy, which forwards the
+visitor's IP in `x-tw-client-ip` so per-IP rate limits apply per visitor rather
+than to every request from the server. Set the **same** random value as
+`IAM_PROXY_SECRET` in both places so the IAM only trusts that header when it
+comes from your own proxy (direct callers then cannot spoof their IP):
+
+```bash
+openssl rand -base64 32          # generate once
+npx convex env set IAM_PROXY_SECRET "<value>"
+# and add IAM_PROXY_SECRET=<value> to the Vercel project (server-side, NOT NEXT_PUBLIC_)
+```
+
+Without it everything still works; the forwarded IP is simply trusted as sent.
+
 ---
 
 ## 4. Post-config verification

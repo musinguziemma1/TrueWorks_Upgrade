@@ -7,6 +7,9 @@ import { getCurrentUser, requireAdmin, requireAdminSilent } from "./users";
 import { auditLog, performanceLog } from "./lib/audit";
 import { sanitizeSearch } from "./lib/sanitize";
 
+/** Recent completed orders scanned for "frequently bought together". */
+const CO_PURCHASE_SCAN = 1000;
+
 export const list = query({
   args: {
     paymentStatus: v.optional(v.string()),
@@ -157,7 +160,7 @@ export const getByIdInternal = query({
 });
 
 /**
- * Internal query for payment callbacks (Pesapal, Stripe).
+ * Internal query for payment callbacks (Pesapal).
  * No auth required — called from HTTP actions that have no user context.
  */
 export const getOrderForPayment = internalQuery({
@@ -607,11 +610,14 @@ export const getCoPurchased = query({
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const take = args.limit ?? 3;
+    const take = Math.min(Math.max(args.limit ?? 3, 1), 12);
+    // Public, reactive query: bound the scan to the most recent completed
+    // orders so its cost cannot grow with the whole order history.
     const orders = await ctx.db
       .query("orders")
       .withIndex("by_paymentStatus", (q) => q.eq("paymentStatus", "completed"))
-      .collect();
+      .order("desc")
+      .take(CO_PURCHASE_SCAN);
 
     const scores = new Map<string, { count: number; name?: string }>();
     for (const order of orders) {

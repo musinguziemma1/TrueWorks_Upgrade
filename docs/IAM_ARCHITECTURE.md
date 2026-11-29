@@ -33,7 +33,7 @@ Next.js 16 + Convex stack.
 | Frontend | Next.js 16 App Router, React 19, Tailwind CSS 4 | UI / routing |
 | Backend | Convex (cloud deployment: disciplined-clownfish-256) | Data / logic |
 | Auth | Clerk (@clerk/nextjs 7.5.22) | Identity |
-| Payments | Stripe + Pesapal | Commerce |
+| Payments | Pesapal | Commerce |
 | Email | Resend 6.18 + Convex email.ts | Transactional |
 | Proxy | src/proxy.ts (clerkMiddleware) | Route guard |
 
@@ -368,7 +368,7 @@ POST /api/auth/impersonate
 - Session tokens — protected by hashing + HttpOnly
 - JWT signing keys — Convex env vars only, never in frontend
 - Admin sessions — elevated protection, shorter idle timeout
-- Payment data — never in this system (Stripe handles)
+- Payment data — never in this system (Pesapal handles)
 
 ### 4.2 Threat Actors
 - Unauthenticated attacker (brute force, credential stuffing)

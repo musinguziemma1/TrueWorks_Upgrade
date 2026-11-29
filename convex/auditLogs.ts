@@ -35,9 +35,11 @@ function resolveStartDate(startDate?: number, days?: number): number | undefined
 /**
  * Log an audit event. This is the primary entry point for all audit logging.
  * Auto-resolves the actor from the auth context.
- * Rate-limited to prevent log flooding from unauthenticated callers (webhooks, HTTP actions).
+ * Internal only (HTTP actions and webhooks call it via `internal.auditLogs.log`):
+ * a public mutation would let anyone on the internet forge audit entries.
+ * Rate-limited to prevent log flooding from unauthenticated callers.
  */
-export const log = mutation({
+export const log = internalMutation({
   args: {
     action: v.string(),
     entityType: v.string(),

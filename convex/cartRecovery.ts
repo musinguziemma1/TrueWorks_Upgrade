@@ -9,6 +9,22 @@ type AbandonedCart = {
   items: Array<{ slug: string; name: string; quantity: number; price: number }>;
 };
 
+/** HTML-escape a value before interpolating it into email markup. */
+function escapeHtml(value: unknown): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/** Coerce to a finite, non-negative number for display. */
+function safeNumber(value: unknown): number {
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? n : 0;
+}
+
 export const sendRecoveryEmails = internalAction({
   args: {},
   handler: async (ctx): Promise<{ sent: number; total: number }> => {
@@ -22,16 +38,19 @@ export const sendRecoveryEmails = internalAction({
 
     let sent = 0;
     for (const cart of abandoned) {
+      // Defense in depth: never email a synthetic guest address, even if one
+      // slips past the query-level filter.
+      if (cart.email.endsWith("@trueworks.local")) continue;
       const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://trueworksgroup.com";
       const itemsHtml = cart.items
         .map(
           (item: AbandonedCart["items"][number]) =>
             `<tr>
               <td style="padding:12px;border-bottom:1px solid #E2E7EE;">
-                <a href="${SITE_URL}/store/${item.slug}" style="color:#0b2545;text-decoration:none;font-weight:600;">${item.name}</a>
+                <a href="${escapeHtml(`${SITE_URL}/store/${encodeURIComponent(item.slug)}`)}" style="color:#0b2545;text-decoration:none;font-weight:600;">${escapeHtml(item.name)}</a>
               </td>
-              <td style="padding:12px;border-bottom:1px solid #E2E7EE;text-align:center;">${item.quantity}</td>
-              <td style="padding:12px;border-bottom:1px solid #E2E7EE;text-align:right;">$${item.price.toFixed(2)}</td>
+              <td style="padding:12px;border-bottom:1px solid #E2E7EE;text-align:center;">${safeNumber(item.quantity)}</td>
+              <td style="padding:12px;border-bottom:1px solid #E2E7EE;text-align:right;">$${safeNumber(item.price).toFixed(2)}</td>
             </tr>`
         )
         .join("");
@@ -76,7 +95,7 @@ export const sendRecoveryEmails = internalAction({
         <thead><tr><th>Product</th><th style="text-align:center;">Qty</th><th style="text-align:right;">Price</th></tr></thead>
         <tbody>${itemsHtml}</tbody>
       </table>
-      <div class="total-box"><div>Cart Total</div><div class="amount">$${cart.totalValue.toFixed(2)}</div></div>
+      <div class="total-box"><div>Cart Total</div><div class="amount">$${safeNumber(cart.totalValue).toFixed(2)}</div></div>
       <div style="text-align: center; margin: 28px 0;"><a href="${SITE_URL}/cart" class="button">Complete Your Purchase →</a></div>
       <p style="font-size: 13px; color: #5D6B7E;">Need help? Reply to this email or contact us at <a href="mailto:info@trueworksgroup.com" style="color: #B8860B;">info@trueworksgroup.com</a>.</p>
     </div>

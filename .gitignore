@@ -53,3 +53,6 @@ next-env.d.ts
 convex/_generated/ai/
 
 test-results/
+
+# Local data dumps (may contain secrets) — never commit
+/-settings.json

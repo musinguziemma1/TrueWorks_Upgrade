@@ -3,6 +3,7 @@ import dynamic from "next/dynamic";
 import Hero from "@/components/home/hero";
 import TrustedBy from "@/components/home/trusted-by";
 import StatsBand from "@/components/home/stats-band";
+import { serializeJsonLd } from "@/lib/json-ld";
 
 // Revalidate the homepage every 5 minutes to improve TTFB
 export const revalidate = 300;
@@ -71,7 +72,7 @@ export default function HomePage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(websiteJsonLd) }}
       />
       <Hero />
       <TrustedBy />

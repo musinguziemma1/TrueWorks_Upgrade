@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import { MutationCtx, QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { auditLog } from "./lib/audit";
+import { revokeAllUserSessions } from "./lib/sessions";
 
 const ROLE_HIERARCHY: Record<string, number> = {
   superadmin: 5,
@@ -313,12 +314,14 @@ export const suspendUser = mutation({
     if (actor[0]._id === args.userId) throw new Error("Cannot suspend yourself");
 
     await ctx.db.patch(args.userId, { status: "suspended", updatedAt: Date.now() });
+    // SECURITY: end every active session so suspension takes effect immediately.
+    const revokedSessions = await revokeAllUserSessions(ctx, args.userId);
 
     await auditLog(ctx, {
       action: "user.suspend",
       entityType: "user",
       entityId: args.userId,
-      summary: `Suspended user "${target.name ?? target.email}"`,
+      summary: `Suspended user "${target.name ?? target.email}" and revoked ${revokedSessions} session(s)`,
     });
 
     return null;
@@ -735,6 +738,14 @@ export const seedNativeAdmin = internalMutation({
     name: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    // SECURITY: `password` must be a scrypt hash produced by
+    // internal.lib.password.hashPassword — never a plaintext password, which
+    // would otherwise be stored verbatim in `passwordHash`.
+    if (!/^scrypt\$\d+\$\d+\$\d+\$[A-Za-z0-9+/]+=*\$[A-Za-z0-9+/]+=*$/.test(args.password)) {
+      throw new Error(
+        "seedNativeAdmin expects a scrypt hash from internal.lib.password.hashPassword, not a plaintext password"
+      );
+    }
     const normalized = args.email.toLowerCase().trim();
     const existing = await ctx.db
       .query("users")

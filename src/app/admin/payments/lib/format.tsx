@@ -3,6 +3,8 @@ import type { LucideIcon } from "lucide-react"
 
 export type PaymentStatus = "pending" | "completed" | "failed" | "refunded"
 
+// "stripe" entries below only label historical payments recorded before the
+// Stripe integration was removed; no new Stripe payments are created.
 const PROVIDER_STYLES: Record<string, string> = {
   stripe: "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-400",
   pesapal: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400",

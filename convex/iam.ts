@@ -41,6 +41,7 @@ import {
   generateAuthenticationOptions,
   verifyAuthenticationResponse,
 } from "@simplewebauthn/server";
+import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 
 type Ctx = ActionCtx;
 
@@ -48,6 +49,57 @@ type Ctx = ActionCtx;
 const MFA_REMEMBER_MS = 30 * 24 * 60 * 60 * 1000;
 /** WebAuthn challenge lifetime. */
 const WEBAUTHN_CHALLENGE_MS = 5 * 60 * 1000;
+/** Pending-MFA window after the first factor succeeds. */
+const MFA_PENDING_MS = 5 * 60 * 1000;
+/** Guesses allowed against one pending-MFA session before it is burned. */
+const MFA_ATTEMPTS_PER_SESSION = 5;
+/** Guesses allowed per account across all pending-MFA sessions. */
+const MFA_ATTEMPTS_PER_USER = 10;
+const MFA_ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
+/** Password re-verification attempts (change password, MFA changes). */
+const REAUTH_ATTEMPTS = 5;
+const REAUTH_WINDOW_MS = 15 * 60 * 1000;
+/** A session must be this fresh to register a new passkey ("sudo mode"). */
+const PASSKEY_REGISTRATION_MAX_SESSION_AGE_MS = 15 * 60 * 1000;
+/** Google OAuth state + PKCE cookie lifetime. */
+const OAUTH_STATE_MAX_AGE_SEC = 10 * 60;
+
+/** Short-lived cookie carrying a pending-MFA token after Google sign-in. */
+const MFA_PENDING_COOKIE = "__Host-tw_mfa_pending";
+/** Binds a Google OAuth flow to the browser that started it (state + PKCE). */
+const OAUTH_STATE_COOKIE = "__Host-tw_oauth";
+
+/**
+ * Pre-computed scrypt hash of a random throwaway password. Verifying against
+ * it when an account does not exist keeps the response time of a failed login
+ * the same whether or not the email is registered.
+ */
+const DUMMY_PASSWORD_HASH =
+  "scrypt$16384$8$1$AAAAAAAAAAAAAAAAAAAAAA==$" + "A".repeat(86) + "==";
+
+/** Constant-time string comparison. */
+function safeEqual(a: string, b: string): boolean {
+  const ab = Buffer.from(a);
+  const bb = Buffer.from(b);
+  if (ab.length !== bb.length) return false;
+  return timingSafeEqual(ab, bb);
+}
+
+function mfaPendingCookie(value: string, maxAgeSec: number): string {
+  return `${MFA_PENDING_COOKIE}=${value}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAgeSec}`;
+}
+
+function oauthStateCookie(value: string, maxAgeSec: number): string {
+  // SameSite=Lax (not Strict): the Google callback is a cross-site top-level
+  // navigation, and Strict cookies would not be sent with it.
+  return `${OAUTH_STATE_COOKIE}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAgeSec}`;
+}
+
+/** Count one guess against a rate-limit key; true when still allowed. */
+async function consumeAttempt(ctx: Ctx, key: string, windowMs: number, maxAttempts: number): Promise<boolean> {
+  const rl = await ctx.runMutation(internal.iamDb.checkRateLimit, { key, windowMs, maxAttempts });
+  return rl.allowed;
+}
 
 /** True when the request carries a valid "remember this device" MFA cookie. */
 async function isMfaRemembered(ctx: Ctx, rememberToken: string | undefined, normalizedEmail: string): Promise<boolean> {
@@ -96,10 +148,26 @@ function parseJsonBody(request: Request): Promise<any> {
   return request.json().catch(() => null);
 }
 
+/**
+ * Resolve the end user's IP for rate limiting and security logs.
+ *
+ * Browsers reach these endpoints through the Next.js `/api/auth` proxy, so the
+ * TCP peer Convex sees is the proxy, not the user. The proxy forwards the real
+ * client IP in `x-tw-client-ip`. When `IAM_PROXY_SECRET` is configured (on both
+ * Convex and the Next.js server) that header is only trusted when it arrives
+ * with the matching `x-tw-proxy-secret`, so direct callers cannot spoof it.
+ */
 function getClientIp(request: Request): string | undefined {
+  const forwardedClientIp = request.headers.get("x-tw-client-ip")?.trim().slice(0, 64);
+  const proxySecret = process.env.IAM_PROXY_SECRET ?? "";
+  if (forwardedClientIp) {
+    if (!proxySecret) return forwardedClientIp;
+    const provided = request.headers.get("x-tw-proxy-secret") ?? "";
+    if (safeEqual(provided, proxySecret)) return forwardedClientIp;
+  }
   const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0].trim();
-  return request.headers.get("x-real-ip") ?? undefined;
+  if (forwarded) return forwarded.split(",")[0].trim().slice(0, 64);
+  return request.headers.get("x-real-ip")?.trim().slice(0, 64) ?? undefined;
 }
 
 function getCookie(request: Request, name: string): string | undefined {
@@ -236,6 +304,12 @@ export async function loginHandler(ctx: Ctx, request: Request): Promise<Response
   const ipAnon = anonymizeIp(ip);
 
   if (!user || !user.passwordHash) {
+    // Spend the same scrypt work as a real check so response timing does not
+    // reveal whether the email is registered.
+    await ctx.runAction(internal.lib.password.verifyPassword, {
+      hash: DUMMY_PASSWORD_HASH,
+      plain: password,
+    });
     await ctx.runMutation(internal.iamDb.completeLogin, {
       email: normalized,
       userId: user?._id,
@@ -314,7 +388,8 @@ export async function loginHandler(ctx: Ctx, request: Request): Promise<Response
   // the user's email before completing sign-in.
   const requireVerification = await ctx.runQuery(internal.settings.getInternal, { key: "requireVerificationCode" });
   if (requireVerification === true) {
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    // CSPRNG-generated 6-digit code (Math.random is not cryptographically secure).
+    const code = randomInt(100000, 1000000).toString();
     await ctx.runMutation(internal.iamDb.createLoginVerification, {
       email: normalized,
       userId: user._id,
@@ -350,10 +425,11 @@ export async function loginHandler(ctx: Ctx, request: Request): Promise<Response
     detail: `${parsed.device} · ${parsed.browser} · ${parsed.os}`,
   });
 
+  // The session token travels only in the HttpOnly cookie — never in the JSON
+  // body, where page script could read it.
   return setCookieHeader(
     json({
       ok: true,
-      sessionToken: rawToken,
       userId: user._id,
       role: user.role,
       email: user.email,
@@ -369,8 +445,11 @@ export async function loginHandler(ctx: Ctx, request: Request): Promise<Response
 export async function mfaChallengeHandler(ctx: Ctx, request: Request): Promise<Response> {
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
   const body = await parseJsonBody(request);
-  const mfaSessionToken = typeof body?.mfaSessionToken === "string" ? body.mfaSessionToken : "";
-  const code = typeof body?.code === "string" ? body.code.trim() : "";
+  // The pending token comes from the password-login response body, or — for
+  // Google sign-in — from a short-lived HttpOnly cookie set by the callback.
+  const bodyToken = typeof body?.mfaSessionToken === "string" ? body.mfaSessionToken : "";
+  const mfaSessionToken = bodyToken || getCookie(request, MFA_PENDING_COOKIE) || "";
+  const code = typeof body?.code === "string" ? body.code.trim().slice(0, 32) : "";
 
   if (!mfaSessionToken || !code) return badRequest("Missing fields.");
 
@@ -387,6 +466,24 @@ export async function mfaChallengeHandler(ctx: Ctx, request: Request): Promise<R
   const userRow = await ctx.runQuery(internal.iamDb.findUserByEmail, { email: normalized });
 
   if (!userRow) return unauthorized("Invalid MFA session.");
+  if (userRow.status === "suspended") return forbidden("This account has been suspended.");
+
+  // SECURITY: bound guessing. Each pending session allows a handful of tries
+  // (then it is burned and the user must sign in again), and the account as a
+  // whole has its own budget so restarting the login cannot reset it.
+  const sessionOk = await consumeAttempt(ctx, `mfa:session:${pending._id}`, MFA_PENDING_MS, MFA_ATTEMPTS_PER_SESSION);
+  const userOk = await consumeAttempt(ctx, `mfa:user:${userRow._id}`, MFA_ATTEMPT_WINDOW_MS, MFA_ATTEMPTS_PER_USER);
+  if (!sessionOk || !userOk) {
+    await ctx.runMutation(internal.iamDb.patchDoc, { id: pending._id, fields: { usedAt: Date.now() } });
+    await ctx.runMutation(internal.iamDb.recordSecurityEvent, {
+      userId: userRow._id,
+      action: "mfa_challenge",
+      result: "rate_limited",
+      ipAddress: anonymizeIp(ip),
+      userAgent: ua,
+    });
+    return json({ error: "Too many verification attempts. Please sign in again later." }, 429);
+  }
 
   const factor = await ctx.runQuery(internal.iamDb.findMfaFactorByUser, { userId: userRow._id });
 
@@ -412,7 +509,8 @@ export async function mfaChallengeHandler(ctx: Ctx, request: Request): Promise<R
       userId: userRow._id,
       action: "mfa_challenge",
       result: "failed",
-      metadata: { attempt: code.slice(-2) },
+      ipAddress: anonymizeIp(ip),
+      userAgent: ua,
     });
     return json({ error: "Invalid MFA code." }, 401);
   }
@@ -458,7 +556,6 @@ export async function mfaChallengeHandler(ctx: Ctx, request: Request): Promise<R
   let response = setCookieHeader(
     json({
       ok: true,
-      sessionToken: rawToken,
       userId: userRow._id,
       role: userRow.role,
       email: userRow.email,
@@ -467,6 +564,8 @@ export async function mfaChallengeHandler(ctx: Ctx, request: Request): Promise<R
     rawToken,
     SESSION_ABSOLUTE_MS / 1000
   );
+  // The pending-MFA cookie (Google flow) is single-use.
+  response = withExtraCookie(response, mfaPendingCookie("", 0));
 
   if (rememberDevice) {
     // Issue a "remember this device" token: future logins skip the TOTP
@@ -493,22 +592,10 @@ export async function logoutHandler(ctx: Ctx, request: Request): Promise<Respons
     const tokenHash = await sha256Hex(rawToken);
     const session = await ctx.runQuery(internal.iamDb.findSessionByTokenHash, { tokenHash });
     if (session) {
-      // Optional sign-out verification: require a code sent to the user's
-      // email before revoking the session. The client must call
-      // /iam/logout/request-code first, then /iam/logout with the code.
-      const requireCode = await ctx.runQuery(internal.settings.getInternal, { key: "signOutVerification" });
-      if (requireCode === true) {
-        const body = await parseJsonBody(request);
-        const code = typeof body?.code === "string" ? body.code.trim() : "";
-        if (!code) {
-          return json({ verificationRequired: true }, 401);
-        }
-        const codeHash = await sha256Hex(code);
-        const tokens = await ctx.runQuery(internal.iamDb.findVerificationTokensByHash, { tokenHash: codeHash });
-        const valid = tokens.find((t: any) => t.type === "logout_verification" && !t.usedAt && t.expiresAt > Date.now());
-        if (!valid) return json({ error: "Invalid or expired verification code." }, 401);
-        await ctx.runMutation(internal.iamDb.consumeVerificationToken, { token: code, type: "logout_verification" });
-      }
+      // SECURITY: signing out must always revoke the session. (A former
+      // "verification code at sign-out" gate refused to revoke the session
+      // while the client still showed the user as signed out, and no endpoint
+      // ever issued the code — leaving sessions alive after "logout".)
       await ctx.runMutation(internal.iamDb.revokeSession, { id: session._id });
       await ctx.runMutation(internal.iamDb.recordSecurityEvent, {
         userId: session.userId,
@@ -559,7 +646,6 @@ export async function verifyLoginCodeHandler(ctx: Ctx, request: Request): Promis
   return setCookieHeader(
     json({
       ok: true,
-      sessionToken: result.sessionToken,
       userId: result.userId,
       role: result.role,
       email: result.email,
@@ -610,7 +696,7 @@ export async function resendVerificationHandler(ctx: Ctx, request: Request): Pro
   const rl = await ctx.runMutation(internal.iamDb.checkRateLimit, {
     key: `resend:${ip ?? "unknown"}`,
     windowMs: 60 * 60 * 1000,
-    maxAttempts: 3,
+    maxAttempts: 10,
   });
   if (!rl.allowed) return forbidden("Too many requests. Please try again later.");
 
@@ -619,6 +705,13 @@ export async function resendVerificationHandler(ctx: Ctx, request: Request): Pro
   if (!isValidEmail(email)) return badRequest("Invalid email.");
 
   const normalized = normalizeEmail(email);
+
+  // Per-inbox cap so one address cannot be flooded from many IPs. The
+  // response stays identical so it does not reveal whether the account exists.
+  if (!(await consumeAttempt(ctx, `resend:email:${normalized}`, 60 * 60 * 1000, 3))) {
+    return json({ ok: true });
+  }
+
   const user = await ctx.runQuery(internal.iamDb.findUserByEmail, { email: normalized });
 
   if (!user || user.emailVerified) return json({ ok: true }); // don't reveal
@@ -646,13 +739,19 @@ export async function forgotPasswordHandler(ctx: Ctx, request: Request): Promise
   const rl = await ctx.runMutation(internal.iamDb.checkRateLimit, {
     key: `forgot:${ip ?? "unknown"}`,
     windowMs: 60 * 60 * 1000,
-    maxAttempts: 3,
+    maxAttempts: 10,
   });
   if (!rl.allowed) return forbidden("Too many requests.");
 
   const body = await parseJsonBody(request);
   const email = typeof body?.email === "string" ? body.email.trim() : "";
+  if (!isValidEmail(email)) return json({ ok: true });
   const normalized = normalizeEmail(email);
+
+  // Per-inbox cap (silent, to avoid account enumeration).
+  if (!(await consumeAttempt(ctx, `forgot:email:${normalized}`, 60 * 60 * 1000, 3))) {
+    return json({ ok: true });
+  }
 
   const user = await ctx.runQuery(internal.iamDb.findUserByEmail, { email: normalized });
 
@@ -719,6 +818,9 @@ export async function resetPasswordHandler(ctx: Ctx, request: Request): Promise<
   });
 
   await ctx.runMutation(internal.iamDb.revokeAllSessions, { userId: user._id });
+  // A reset may follow a compromise: forget every "remember this device" MFA
+  // grant so the next sign-in on any device asks for the second factor again.
+  await ctx.runMutation(internal.iamDb.clearMfaRememberTokens, { email: user.email });
 
   await ctx.runMutation(internal.iamDb.recordSecurityEvent, {
     userId: user._id,
@@ -760,6 +862,11 @@ export async function changePasswordHandler(ctx: Ctx, request: Request): Promise
 
   const session = await ctx.runMutation(internal.iamDb.validateSession, { rawToken });
   if (!session.valid || !session.user) return unauthorized();
+
+  // A stolen session must not be usable as a password-guessing oracle.
+  if (!(await consumeAttempt(ctx, `reauth:${session.user._id}`, REAUTH_WINDOW_MS, REAUTH_ATTEMPTS))) {
+    return json({ error: "Too many attempts. Please try again later." }, 429);
+  }
 
   const ok = await ctx.runAction(internal.lib.password.verifyPassword, {
     hash: session.user.passwordHash ?? "",
@@ -816,6 +923,12 @@ export async function sessionsHandler(ctx: Ctx, request: Request): Promise<Respo
   const url = new URL(request.url);
   const action = url.searchParams.get("action");
 
+  // SECURITY: state-changing actions are POST-only (and go through the origin
+  // check in http.ts). GET only ever lists sessions.
+  if (action && request.method !== "POST") {
+    return json({ error: "Method not allowed" }, 405);
+  }
+
   if (action === "revoke") {
     const id = url.searchParams.get("id");
     if (!id) return badRequest("Missing id.");
@@ -858,6 +971,8 @@ export async function sessionsHandler(ctx: Ctx, request: Request): Promise<Respo
     return json({ ok: true, count });
   }
 
+  if (action) return badRequest("Unknown action.");
+
   const all = await ctx.runQuery(internal.iamDb.listSessionsForUser, { userId: session.user._id });
   return json({ sessions: all.map((s: any) => ({ ...s, _id: s._id })) });
 }
@@ -870,6 +985,7 @@ export async function mfaSetupHandler(ctx: Ctx, request: Request): Promise<Respo
 
   const session = await ctx.runMutation(internal.iamDb.validateSession, { rawToken });
   if (!session.valid || !session.user) return unauthorized();
+  if (session.user.mfaEnabled) return badRequest("MFA is already enabled.");
 
   const secret = generateBase32Secret();
   await ctx.runMutation(internal.iamDb.insertMfaFactor, { userId: session.user._id, secret });
@@ -937,6 +1053,10 @@ export async function mfaDisableHandler(ctx: Ctx, request: Request): Promise<Res
   const session = await ctx.runMutation(internal.iamDb.validateSession, { rawToken });
   if (!session.valid || !session.user) return unauthorized();
 
+  if (!(await consumeAttempt(ctx, `reauth:${session.user._id}`, REAUTH_WINDOW_MS, REAUTH_ATTEMPTS))) {
+    return json({ error: "Too many attempts. Please try again later." }, 429);
+  }
+
   const ok = await ctx.runAction(internal.lib.password.verifyPassword, {
     hash: session.user.passwordHash ?? "",
     plain: password,
@@ -950,7 +1070,7 @@ export async function mfaDisableHandler(ctx: Ctx, request: Request): Promise<Res
   const codeOk = await verifyTOTP(factor.secret, code);
   if (!codeOk) return json({ error: "Invalid MFA code." }, 401);
 
-  await ctx.runMutation(internal.iamDb.deleteDoc, { id: factor._id });
+  await ctx.runMutation(internal.iamDb.deleteMfaFactorsForUser, { userId: session.user._id });
   await ctx.runMutation(internal.iamDb.deleteRecoveryCodesForUser, { userId: session.user._id });
   // Revoke every "remember this device" token and its cookie.
   await ctx.runMutation(internal.iamDb.clearMfaRememberTokens, { email: session.user.email });
@@ -983,6 +1103,10 @@ export async function mfaRegenerateRecoveryHandler(ctx: Ctx, request: Request): 
 
   const session = await ctx.runMutation(internal.iamDb.validateSession, { rawToken });
   if (!session.valid || !session.user) return unauthorized();
+
+  if (!(await consumeAttempt(ctx, `reauth:${session.user._id}`, REAUTH_WINDOW_MS, REAUTH_ATTEMPTS))) {
+    return json({ error: "Too many attempts. Please try again later." }, 429);
+  }
 
   const ok = await ctx.runAction(internal.lib.password.verifyPassword, {
     hash: session.user.passwordHash ?? "",
@@ -1061,7 +1185,16 @@ export async function googleOauthStartHandler(ctx: Ctx, request: Request): Promi
   const safeRedirect = redirectParam.startsWith("/") && !redirectParam.startsWith("//") ? redirectParam : "/account";
 
   const callbackUrl = `${getSiteOrigin()}/api/auth/google/callback`;
-  const state = encodeOauthState(JSON.stringify({ redirect: safeRedirect }));
+
+  // SECURITY (login CSRF + code interception): a random nonce travels in the
+  // OAuth `state` AND in an HttpOnly cookie bound to this browser, and a PKCE
+  // verifier stays server-side in that cookie. The callback only completes
+  // when the returned state matches the cookie, so an attacker cannot log a
+  // victim into the attacker's account with a pre-obtained authorization code.
+  const nonce = randomToken(32);
+  const codeVerifier = randomToken(48);
+  const codeChallenge = createHash("sha256").update(codeVerifier).digest("base64url");
+  const state = encodeOauthState(JSON.stringify({ n: nonce, redirect: safeRedirect }));
 
   const authUrl = new URL(GOOGLE_AUTH_ENDPOINT);
   authUrl.searchParams.set("client_id", client.id);
@@ -1070,9 +1203,17 @@ export async function googleOauthStartHandler(ctx: Ctx, request: Request): Promi
   authUrl.searchParams.set("scope", "openid email profile");
   authUrl.searchParams.set("access_type", "online");
   authUrl.searchParams.set("state", state);
+  authUrl.searchParams.set("code_challenge", codeChallenge);
+  authUrl.searchParams.set("code_challenge_method", "S256");
   authUrl.searchParams.set("prompt", "select_account");
 
-  return new Response(null, { status: 302, headers: { Location: authUrl.toString() } });
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: authUrl.toString(),
+      "Set-Cookie": oauthStateCookie(`${nonce}.${codeVerifier}`, OAUTH_STATE_MAX_AGE_SEC),
+    },
+  });
 }
 
 export async function googleOauthCallbackHandler(ctx: Ctx, request: Request): Promise<Response> {
@@ -1084,12 +1225,19 @@ export async function googleOauthCallbackHandler(ctx: Ctx, request: Request): Pr
   const state = url.searchParams.get("state");
   const error = url.searchParams.get("error");
 
+  // The state cookie is single-use: clear it on every outcome.
+  const clearState = (response: Response) => withExtraCookie(response, oauthStateCookie("", 0));
+
   if (error) {
-    return invalidOauthResponse("Google sign-in was cancelled or denied.", 400);
+    return clearState(invalidOauthResponse("Google sign-in was cancelled or denied.", 400));
   }
   if (!code || !state) {
-    return invalidOauthResponse("Google sign-in response was incomplete.", 400);
+    return clearState(invalidOauthResponse("Google sign-in response was incomplete.", 400));
   }
+
+  // Bind the callback to the browser that started the flow.
+  const stateCookie = getCookie(request, OAUTH_STATE_COOKIE) ?? "";
+  const [cookieNonce = "", codeVerifier = ""] = stateCookie.split(".");
 
   let safeRedirect: string;
   try {
@@ -1097,9 +1245,12 @@ export async function googleOauthCallbackHandler(ctx: Ctx, request: Request): Pr
     if (!decoded?.redirect || typeof decoded.redirect !== "string" || !decoded.redirect.startsWith("/") || decoded.redirect.startsWith("//")) {
       throw new Error("invalid redirect state");
     }
+    if (typeof decoded.n !== "string" || !cookieNonce || !codeVerifier || !safeEqual(decoded.n, cookieNonce)) {
+      throw new Error("state mismatch");
+    }
     safeRedirect = decoded.redirect;
   } catch {
-    return invalidOauthResponse("Google sign-in session expired. Please try again.", 400);
+    return clearState(invalidOauthResponse("Google sign-in session expired. Please try again.", 400));
   }
 
   const ip = getClientIp(request);
@@ -1117,17 +1268,18 @@ export async function googleOauthCallbackHandler(ctx: Ctx, request: Request): Pr
         client_secret: client.secret,
         redirect_uri: `${getSiteOrigin()}/api/auth/google/callback`,
         grant_type: "authorization_code",
+        code_verifier: codeVerifier,
       }).toString(),
     });
     if (!tokenRes.ok) {
       await ctx.runMutation(internal.iamDb.recordFailedLoginAttempt, { ipAddress: anonymizeIp(ip), userAgent: ua });
       console.error(`Google OAuth ${phase} failed with status ${tokenRes.status}`);
-      return invalidOauthResponse("Google sign-in could not be completed. Please try again.", 401);
+      return clearState(invalidOauthResponse("Google sign-in could not be completed. Please try again.", 401));
     }
     const token = await tokenRes.json();
     if (typeof token.access_token !== "string") {
       console.error("Google OAuth token response did not contain an access token");
-      return invalidOauthResponse("Google sign-in could not be completed. Please try again.", 401);
+      return clearState(invalidOauthResponse("Google sign-in could not be completed. Please try again.", 401));
     }
 
     // Fetch the user's Google profile with the access token.
@@ -1137,13 +1289,17 @@ export async function googleOauthCallbackHandler(ctx: Ctx, request: Request): Pr
     });
     if (!userRes.ok) {
       console.error(`Google OAuth ${phase} failed with status ${userRes.status}`);
-      return invalidOauthResponse("Google profile could not be loaded. Please try again.", 401);
+      return clearState(invalidOauthResponse("Google profile could not be loaded. Please try again.", 401));
     }
     const profile = await userRes.json();
 
     const email = normalizeEmail(typeof profile.email === "string" ? profile.email : "");
-    if (!isValidEmail(email) || profile.email_verified === false) {
-      return invalidOauthResponse("This Google account does not have a verified email address.", 400);
+    // SECURITY: the v2 userinfo endpoint reports `verified_email` (OIDC uses
+    // `email_verified`). Require an explicit `true` — an absent flag must not
+    // be treated as verified, because the email links to existing accounts.
+    const emailVerified = profile.verified_email === true || profile.email_verified === true;
+    if (!isValidEmail(email) || !emailVerified) {
+      return clearState(invalidOauthResponse("This Google account does not have a verified email address.", 400));
     }
     const name =
       [profile.given_name, profile.family_name].filter((v) => typeof v === "string" && v).join(" ") ||
@@ -1152,28 +1308,53 @@ export async function googleOauthCallbackHandler(ctx: Ctx, request: Request): Pr
     const avatar = typeof profile.picture === "string" ? profile.picture : undefined;
 
     const rawToken = randomToken(32);
+    const mfaSessionToken = randomToken(32);
+    const mfaRemembered = await isMfaRemembered(ctx, getCookie(request, MFA_COOKIE), email);
     phase = "finalize_login";
-    await ctx.runMutation(internal.iamMutations.finalizeGoogleLogin, {
+    const outcome = await ctx.runMutation(internal.iamMutations.finalizeGoogleLogin, {
       email,
       name,
       avatar,
       rawToken,
+      mfaSessionToken,
+      mfaRemembered,
       ipAddress: anonymizeIp(ip),
       userAgent: ua,
     });
 
+    if (outcome.status === "suspended") {
+      return clearState(json({ error: "This account has been suspended." }, 403));
+    }
+
+    if (outcome.status === "mfa_required") {
+      // SECURITY: Google proves the first factor only. Accounts with MFA must
+      // still pass the TOTP challenge; the pending token rides in a short-lived
+      // HttpOnly cookie (never in the URL) and the sign-in page asks for the code.
+      return clearState(
+        withExtraCookie(
+          new Response(null, {
+            status: 302,
+            headers: { Location: new URL("/sign-in?mfa=1", getSiteOrigin()).toString() },
+          }),
+          mfaPendingCookie(mfaSessionToken, MFA_PENDING_MS / 1000)
+        )
+      );
+    }
+
     const redirectUrl = new URL(safeRedirect, getSiteOrigin());
-    return setCookieHeader(
-      new Response(null, {
-        status: 302,
-        headers: { Location: redirectUrl.toString() },
-      }),
-      rawToken,
-      SESSION_ABSOLUTE_MS / 1000
+    return clearState(
+      setCookieHeader(
+        new Response(null, {
+          status: 302,
+          headers: { Location: redirectUrl.toString() },
+        }),
+        rawToken,
+        SESSION_ABSOLUTE_MS / 1000
+      )
     );
   } catch (error) {
     console.error(`Google OAuth ${phase} exception`, error instanceof Error ? error.message : String(error));
-    return invalidOauthResponse("Google sign-in failed. Please try again.", 500);
+    return clearState(invalidOauthResponse("Google sign-in failed. Please try again.", 500));
   }
 }
 
@@ -1279,6 +1460,16 @@ export async function passkeyRegisterOptionsHandler(ctx: Ctx, request: Request):
   const session = await ctx.runMutation(internal.iamDb.validateSession, { rawToken });
   if (!session.valid || !session.user) return unauthorized();
 
+  // SECURITY ("sudo mode"): a passkey is a long-lived credential that survives
+  // password resets, so only a freshly signed-in session may add one. This
+  // stops a stolen, older session cookie from planting a persistent backdoor.
+  if (Date.now() - session.session.createdAt > PASSKEY_REGISTRATION_MAX_SESSION_AGE_MS) {
+    return json(
+      { error: "For your security, please sign out and sign in again before adding a passkey.", reauthRequired: true },
+      403
+    );
+  }
+
   const { rpId } = webauthnRp();
   const existing = (await ctx.runQuery(internal.iamDb.listPasskeysForUser, { userId: session.user._id })) as any[];
 
@@ -1311,6 +1502,12 @@ export async function passkeyRegisterVerifyHandler(ctx: Ctx, request: Request): 
 
   const session = await ctx.runMutation(internal.iamDb.validateSession, { rawToken });
   if (!session.valid || !session.user) return unauthorized();
+  if (Date.now() - session.session.createdAt > PASSKEY_REGISTRATION_MAX_SESSION_AGE_MS) {
+    return json(
+      { error: "For your security, please sign out and sign in again before adding a passkey.", reauthRequired: true },
+      403
+    );
+  }
 
   const body = await parseJsonBody(request);
   const regResponse = body?.response;
@@ -1364,6 +1561,14 @@ export async function passkeyRegisterVerifyHandler(ctx: Ctx, request: Request): 
     result: "success",
     ipAddress: anonymizeIp(getClientIp(request)),
     userAgent: request.headers.get("user-agent") ?? undefined,
+  });
+
+  // Tell the account owner, so an unexpected passkey is noticed and removed.
+  await ctx.scheduler.runAfter(0, internal.email.sendSecurityNotification, {
+    to: session.user.email,
+    name: session.user.name ?? "User",
+    event: "Passkey added",
+    detail: "A new passkey was added to your account. If this wasn't you, remove it under Account → Security and change your password.",
   });
 
   return json({ ok: true });
@@ -1487,7 +1692,6 @@ export async function passkeyAuthVerifyHandler(ctx: Ctx, request: Request): Prom
   return setCookieHeader(
     json({
       ok: true,
-      sessionToken: rawToken,
       userId: user._id,
       role: user.role,
       email: user.email,

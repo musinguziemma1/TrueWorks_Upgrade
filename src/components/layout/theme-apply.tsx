@@ -5,18 +5,22 @@ import { useSettings } from "@/lib/settings-context"
 const brandFont = '"Segoe UI", "Segoe UI Variable", "Noto Sans", Arial, sans-serif'
 
 // Defense in depth: strip anything that could break out of the <style>
-// element or execute script, even though the server also sanitizes.
+// element or execute script, even though the server also sanitizes. Every `<`
+// is removed (nesting defeats single-pass removal of "</style"), and the other
+// patterns are removed until the string stops changing.
 function sanitizeCss(css: string): string {
-  return css
-    .replace(/<\/style/gi, "")
-    .replace(/<style/gi, "")
-    .replace(/<script/gi, "")
-    .replace(/<\/script/gi, "")
-    .replace(/javascript:/gi, "")
-    .replace(/expression\s*\(/gi, "")
-    .replace(/@import/gi, "")
-    .replace(/behavior\s*:/gi, "")
-    .replace(/-moz-binding/gi, "")
+  let out = css.replace(/</g, "")
+  let previous: string
+  do {
+    previous = out
+    out = out
+      .replace(/javascript:/gi, "")
+      .replace(/expression\s*\(/gi, "")
+      .replace(/@import/gi, "")
+      .replace(/behavior\s*:/gi, "")
+      .replace(/-moz-binding/gi, "")
+  } while (out !== previous)
+  return out
 }
 
 export function ThemeApply() {

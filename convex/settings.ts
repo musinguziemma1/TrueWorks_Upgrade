@@ -11,18 +11,23 @@ import {
   validateSettingValue,
 } from "./settingsSchema";
 
-// Strips anything that could break out of a <style> tag or execute script
+// Strips anything that could break out of a <style> tag or execute script.
+// CSS never needs `<`, so removing every `<` makes a `</style>` breakout
+// impossible (a single-pass removal of "</style" could be bypassed by nesting,
+// e.g. "<</style/style>"). The remaining patterns are removed until stable.
 export function sanitizeCss(css: string): string {
-  return css
-    .replace(/<\/style/gi, "")
-    .replace(/<style/gi, "")
-    .replace(/<script/gi, "")
-    .replace(/<\/script/gi, "")
-    .replace(/javascript:/gi, "")
-    .replace(/expression\s*\(/gi, "")
-    .replace(/@import/gi, "")
-    .replace(/behavior\s*:/gi, "")
-    .replace(/-moz-binding/gi, "");
+  let out = css.replace(/</g, "");
+  let previous: string;
+  do {
+    previous = out;
+    out = out
+      .replace(/javascript:/gi, "")
+      .replace(/expression\s*\(/gi, "")
+      .replace(/@import/gi, "")
+      .replace(/behavior\s*:/gi, "")
+      .replace(/-moz-binding/gi, "");
+  } while (out !== previous);
+  return out;
 }
 
 async function getSettingDoc(ctx: QueryCtx | MutationCtx, key: string) {

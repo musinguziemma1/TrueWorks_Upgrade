@@ -6,6 +6,7 @@ import { Providers } from "@/components/layout/providers";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SkipNav } from "@/components/layout/skip-nav";
 import { DynamicFavicon } from "@/components/dynamic-favicon";
+import { serializeJsonLd } from "@/lib/json-ld";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://trueworksgroup.com"),
@@ -101,7 +102,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <DynamicFavicon />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(organizationJsonLd) }}
         />
         <TooltipProvider>
           <Providers>{children}</Providers>

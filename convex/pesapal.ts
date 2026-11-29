@@ -1,5 +1,5 @@
 import { internalQuery, internalMutation, ActionCtx } from "./_generated/server";
-import { api, internal } from "./_generated/api";
+import { internal } from "./_generated/api";
 import { Id } from "./_generated/dataModel";
 import { v } from "convex/values";
 import {
@@ -303,7 +303,7 @@ export const initiatePayment = async (ctx: ActionCtx, request: Request): Promise
           : String(data?.message ?? "Pesapal did not return an order tracking ID");
     console.error(`[pesapal] SubmitOrderRequest rejected for ${order.orderNumber}: ${pesapalMessage}`);
     try {
-      await ctx.runMutation(api.auditLogs.log, {
+      await ctx.runMutation(internal.auditLogs.log, {
         action: "pesapal.initiate.rejected",
         entityType: "payment",
         entityId: order.orderNumber,
@@ -328,7 +328,7 @@ export const initiatePayment = async (ctx: ActionCtx, request: Request): Promise
     const detail = err instanceof Error ? err.message : String(err);
     console.error(`[pesapal] initiatePayment error for order ${orderId}: ${detail}`);
     try {
-      await ctx.runMutation(api.auditLogs.log, {
+      await ctx.runMutation(internal.auditLogs.log, {
         action: "pesapal.initiate.error",
         entityType: "payment",
         entityId: String(orderId ?? "unknown"),

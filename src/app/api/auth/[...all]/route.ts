@@ -15,12 +15,37 @@ function getIamBase(): string {
   return `${siteUrl}/iam`;
 }
 
+/**
+ * The end user's IP as seen by this server. On Vercel, `x-real-ip` and
+ * `x-forwarded-for` are set by the platform edge, not by the client.
+ */
+function clientIp(req: NextRequest): string | undefined {
+  const realIp = req.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp.slice(0, 64);
+  const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return forwarded ? forwarded.slice(0, 64) : undefined;
+}
+
+/**
+ * Headers forwarded to the Convex IAM endpoints. Besides the cookie and the
+ * Origin (used for CSRF checks), the real client IP is forwarded so per-IP rate
+ * limits apply per user instead of to every request from this server. When
+ * IAM_PROXY_SECRET is configured, the secret proves the IP header came from us.
+ */
 function forwardedHeaders(req: NextRequest, includeJson = false): Record<string, string> {
   const headers: Record<string, string> = {
     cookie: req.headers.get("cookie") ?? "",
   };
   const origin = req.headers.get("origin");
   if (origin) headers.origin = origin;
+  const userAgent = req.headers.get("user-agent");
+  if (userAgent) headers["user-agent"] = userAgent;
+  const ip = clientIp(req);
+  if (ip) {
+    headers["x-tw-client-ip"] = ip;
+    const proxySecret = process.env.IAM_PROXY_SECRET;
+    if (proxySecret) headers["x-tw-proxy-secret"] = proxySecret;
+  }
   if (includeJson) headers["Content-Type"] = "application/json";
   return headers;
 }
@@ -120,13 +145,20 @@ export async function GET(req: NextRequest) {
   }
 
   if (pathname === "/google") {
-    const res = await fetch(`${getIamBase()}/oauth/google`, {
+    const startParams = new URLSearchParams();
+    const redirectParam = url.searchParams.get("redirect");
+    if (redirectParam) startParams.set("redirect", redirectParam);
+    const res = await fetch(`${getIamBase()}/oauth/google?${startParams.toString()}`, {
       method: "GET",
       redirect: "manual",
+      headers: forwardedHeaders(req),
     });
     const location = res.headers.get("location");
     if (location) {
-      return NextResponse.redirect(location, { status: 302 });
+      // Carry the OAuth state/PKCE cookie that binds this flow to the browser.
+      const response = NextResponse.redirect(location, { status: 302 });
+      forwardSetCookies(response, res);
+      return response;
     }
     return NextResponse.json(await res.json().catch(() => ({ ok: false })), { status: res.status });
   }
@@ -135,8 +167,23 @@ export async function GET(req: NextRequest) {
     const res = await fetch(`${getIamBase()}/oauth/google/callback?${url.searchParams.toString()}`, {
       method: "GET",
       redirect: "manual",
+      // The OAuth state cookie (and any MFA remember-device cookie) must reach
+      // the IAM backend so it can verify the flow belongs to this browser.
+      headers: forwardedHeaders(req),
     });
     if (res.status === 302 && res.headers.has("location") && res.headers.has("set-cookie")) {
+      // Accounts with MFA are sent to the sign-in page for the TOTP step;
+      // everyone else finishes at the role-aware completion route. Targets are
+      // fixed strings — never echoed from the upstream Location header.
+      let target = "/api/auth/google/complete";
+      try {
+        const upstream = new URL(res.headers.get("location") ?? "");
+        if (upstream.pathname === "/sign-in" && upstream.searchParams.get("mfa") === "1") {
+          target = "/sign-in?mfa=1";
+        }
+      } catch {
+        // Unparseable upstream location — use the default completion route.
+      }
       // Commit a same-origin document before navigating so the next request
       // includes the Strict session cookies after the cross-site Google callback.
       const response = new NextResponse(
@@ -144,10 +191,10 @@ export async function GET(req: NextRequest) {
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="refresh" content="0; url=/api/auth/google/complete">
+  <meta http-equiv="refresh" content="0; url=${target}">
   <title>Continue to TrueWorks</title>
 </head>
-<body><a href="/api/auth/google/complete">Continue to TrueWorks</a></body>
+<body><a href="${target}">Continue to TrueWorks</a></body>
 </html>`,
         {
           headers: {
@@ -174,7 +221,6 @@ export async function POST(req: NextRequest) {
   const pathname = url.pathname.replace(/\/api\/auth/, "");
 
   const body = await req.json().catch(() => null);
-  const cookie = req.headers.get("cookie") ?? "";
 
   if (pathname === "/token") {
     const res = await fetch(`${getIamBase()}/token`, {
@@ -207,11 +253,7 @@ export async function POST(req: NextRequest) {
   if (pathname === "/logout") {
     const res = await fetch(`${getIamBase()}/logout`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        cookie,
-        ...(req.headers.get("origin") ? { origin: req.headers.get("origin")! } : {}),
-      },
+      headers: forwardedHeaders(req, true),
     });
     return proxyIamResponse(res);
   }
@@ -219,12 +261,17 @@ export async function POST(req: NextRequest) {
   if (pathname === "/mfa/challenge") {
     const res = await fetch(`${getIamBase()}/mfa/challenge`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        cookie,
-        ...(req.headers.get("origin") ? { origin: req.headers.get("origin")! } : {}),
-      },
-      body: JSON.stringify(body),
+      headers: forwardedHeaders(req, true),
+      body: JSON.stringify(body ?? {}),
+    });
+    return proxyIamResponse(res);
+  }
+
+  if (pathname === "/login/verify-code") {
+    const res = await fetch(`${getIamBase()}/login/verify-code`, {
+      method: "POST",
+      headers: forwardedHeaders(req, true),
+      body: JSON.stringify(body ?? {}),
     });
     return proxyIamResponse(res);
   }

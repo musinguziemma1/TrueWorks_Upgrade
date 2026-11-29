@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 /**
  * Smoke + core commerce flow E2E tests.
- * Target the public storefront. Payment (Stripe/Pesapal) requires real keys
+ * Target the public storefront. Payment (Pesapal) requires real keys
  * and a live checkout, so those steps are structured to be run manually or on
  * a CI environment with the corresponding credentials.
  */

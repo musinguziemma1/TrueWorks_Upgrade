@@ -3,7 +3,6 @@ import { httpAction, ActionCtx } from "./_generated/server";
 import { api } from "./_generated/api";
 import { internal } from "./_generated/api";
 import { initiatePayment, handleCallback, handleIpn } from "./pesapal";
-import { createPaymentIntent, handleStripeWebhook } from "./stripe";
 import { createCheckoutOrder } from "./checkout";
 import {
   sendOrderConfirmation,
@@ -87,7 +86,7 @@ function withAuditTiming(handler: HttpHandler): HttpHandler {
             : status >= 400
               ? "warning"
               : "info";
-        await ctx.runMutation(api.auditLogs.log, {
+        await ctx.runMutation(internal.auditLogs.log, {
           action: `http.${req.method.toLowerCase()}`,
           entityType: "http",
           entityId: path,
@@ -232,18 +231,6 @@ http.route({
   handler: httpAction(withAuditTiming(trackClick)),
 });
 
-http.route({
-  path: "/stripe/create-payment-intent",
-  method: "POST",
-  handler: httpAction(withAuditTiming(createPaymentIntent)),
-});
-
-http.route({
-  path: "/stripe/webhook",
-  method: "POST",
-  handler: httpAction(withAuditTiming(handleStripeWebhook)),
-});
-
 // ---------------------------------------------------------------------------
 // TrueWorks IAM
 // ---------------------------------------------------------------------------
@@ -312,6 +299,14 @@ http.route({
   path: "/iam/sessions",
   method: "GET",
   handler: httpAction(withAuditTiming(sessionsHandler)),
+});
+
+// Session revocation (`?action=revoke|revoke-others|revoke-all`). POST-only so
+// it passes the origin check; GET above only lists sessions.
+http.route({
+  path: "/iam/sessions",
+  method: "POST",
+  handler: httpAction(withAuditTiming(withIamOriginProtection(sessionsHandler))),
 });
 
 http.route({

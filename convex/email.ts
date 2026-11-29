@@ -784,7 +784,7 @@ export const sendCampaignEmails = internalAction({
     const campaign = await ctx.runQuery(internal.campaigns.getInternal, { id: args.campaignId });
     if (!campaign) return { sent: 0, failed: 0 };
 
-    const active = await ctx.runQuery(api.subscribers.listActive);
+    const active = await ctx.runQuery(internal.subscribers.listActive, {});
     if (active.length === 0) {
       await ctx.runMutation(internal.campaigns.markSentInternal, {
         id: args.campaignId,
@@ -889,9 +889,44 @@ export const trackClick = async (ctx: ActionCtx, request: Request): Promise<Resp
       // Tracking must never break the redirect.
     }
   }
-  const location = /^https?:\/\//i.test(target) ? target : "/";
+  // SECURITY: never act as an open redirect. Only follow a target that is on
+  // our own site, or that appears verbatim as a link in the admin-authored
+  // content of the campaign being tracked. Anything else lands on the homepage.
+  const location = await resolveTrackedClickTarget(ctx, campaignId, target);
   return new Response(null, { status: 302, headers: { Location: location } });
 };
+
+async function resolveTrackedClickTarget(
+  ctx: ActionCtx,
+  campaignId: string,
+  target: string
+): Promise<string> {
+  const fallback = SITE_URL;
+  if (!/^https?:\/\//i.test(target)) return fallback;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(target);
+  } catch {
+    return fallback;
+  }
+  try {
+    if (parsed.origin === new URL(SITE_URL).origin) return parsed.toString();
+  } catch {
+    // Misconfigured SITE_URL — fall through to the campaign check.
+  }
+
+  if (!campaignId) return fallback;
+  try {
+    const campaign = await ctx.runQuery(internal.campaigns.getInternal, {
+      id: campaignId as Id<"campaigns">,
+    });
+    if (campaign && String(campaign.content ?? "").includes(target)) return target;
+  } catch {
+    // Invalid campaign id — treat as untrusted.
+  }
+  return fallback;
+}
 
 export const sendNewsletter = async (ctx: ActionCtx, request: Request): Promise<Response> => {
   const authError = requireEmailAuth(request);

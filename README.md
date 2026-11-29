@@ -62,7 +62,7 @@ infrastructure that enables organizations to perform consistently at a high leve
 | Language | TypeScript |
 | Auth | First-party IAM (`convex/iam.ts`) — email/password, Google OAuth, TOTP MFA, server-side sessions (see `docs/IAM_ARCHITECTURE.md`) |
 | Backend / Database | [Convex](https://convex.dev) (real-time DB + server functions) |
-| Payments | [Stripe](https://stripe.com) (international cards) + [Pesapal](https://pesapal.com) (MTN MoMo, Airtel Money, cards) |
+| Payments | [Pesapal](https://pesapal.com) (MTN MoMo, Airtel Money, Visa/Mastercard) |
 | Styling | [Tailwind CSS v4](https://tailwindcss.com) + [shadcn/ui](https://ui.shadcn.com) + [Base UI](https://base-ui.com) |
 | Animation | [Framer Motion](https://motion.dev) |
 | Charts | [Recharts](https://recharts.org) |
@@ -92,7 +92,7 @@ src/
       about/       About page
       account/     User account (orders, downloads, security/MFA)
       cart/        Shopping cart
-      checkout/    Checkout flow (Stripe + Pesapal)
+      checkout/    Checkout flow (Pesapal)
       contact/     Contact page
       resources/   Blog / content
       store/       Product listing + [slug] detail
@@ -126,7 +126,6 @@ convex/
   lib/             tokens (JWT/hashing), sessions, mfa, password, audit, sanitize
   http.ts          HTTP router (payments webhooks, email endpoints)
   checkout.ts      Server-side checkout order creation (prices recomputed from DB)
-  stripe.ts        Stripe payment intents + webhook settlement
   pesapal.ts       Pesapal mobile-money integration
   orders.ts        Order management
   products.ts      Product CRUD + catalog queries
@@ -169,7 +168,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 ### Environment Variables
 
 Copy `.env.local.example` to `.env.local` and fill in the client-side values.
-Server-side secrets (IAM keys, Resend, Stripe, Pesapal, admin allowlists) live
+Server-side secrets (IAM keys, Resend, Pesapal, admin allowlists) live
 on the Convex deployment — set them with `npx convex env set NAME value`.
 See `.env.local.example` for the full annotated list.
 
@@ -178,7 +177,7 @@ See `.env.local.example` for the full annotated list.
 ## Key Features (Phase 1)
 
 - Digital products store with instant download delivery
-- Card payments via Stripe; MTN MoMo, Airtel Money and cards via Pesapal
+- MTN MoMo, Airtel Money and Visa/Mastercard payments via Pesapal
 - Protected downloads with expiry and download limits (signed URLs generated on demand)
 - Coupon / discount code support
 - Email newsletter capture and campaigns (Resend)

@@ -29,6 +29,11 @@ export const RETENTION_MS = {
   abandonedCarts: 180 * DAY_MS,
   /** Guest carts use a dead `*.local` address — pure analytics noise. */
   guestCarts: 7 * DAY_MS,
+  /**
+   * Rate-limit counters. The longest limiter window is 24h, so a row whose
+   * window started more than 2 days ago can never block anything again.
+   */
+  rateLimits: 2 * DAY_MS,
 } as const;
 
 /** Rows deleted per transaction. */
@@ -68,6 +73,39 @@ export const runDailyRetention = internalMutation({
     await ctx.scheduler.runAfter(0, internal.retention.pruneGuestCarts, {
       before: now - RETENTION_MS.guestCarts,
     });
+    await ctx.scheduler.runAfter(0, internal.retention.pruneRateLimits, {
+      before: now - RETENTION_MS.rateLimits,
+      cursor: null,
+    });
+  },
+});
+
+/**
+ * Expired rate-limit rows (including the duplicates an earlier limiter bug
+ * inserted on every request). The table has no time index, so this pages
+ * through it by creation time, deleting rows whose window is long expired,
+ * and continues in fresh transactions until the scan completes.
+ */
+export const pruneRateLimits = internalMutation({
+  args: { before: v.number(), cursor: v.union(v.string(), v.null()) },
+  handler: async (ctx, args) => {
+    const page = await ctx.db
+      .query("rateLimits")
+      .paginate({ cursor: args.cursor, numItems: BATCH });
+    let deleted = 0;
+    for (const row of page.page) {
+      if (row.windowStart < args.before) {
+        await ctx.db.delete(row._id);
+        deleted++;
+      }
+    }
+    if (!page.isDone) {
+      await ctx.scheduler.runAfter(0, internal.retention.pruneRateLimits, {
+        before: args.before,
+        cursor: page.continueCursor,
+      });
+    }
+    return deleted;
   },
 });
 

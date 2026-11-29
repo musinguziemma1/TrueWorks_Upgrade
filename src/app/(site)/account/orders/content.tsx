@@ -3,7 +3,6 @@
 import { useState, useCallback } from "react";
 import { useQuery } from "convex/react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { api } from "@convex/_generated/api";
 import {
   Table,
@@ -35,7 +34,6 @@ import {
   AlertCircle,
   Smartphone,
   Loader2,
-  ShieldCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -56,7 +54,7 @@ function fmtDate(ts: number) {
   });
 }
 
-type PaymentProvider = "pesapal" | "stripe";
+type PaymentProvider = "pesapal";
 type PesapalMethod = "mtn" | "airtel" | "card";
 
 const paymentProviders: {
@@ -66,7 +64,6 @@ const paymentProviders: {
   icon: typeof Smartphone;
 }[] = [
   { value: "pesapal", label: "Pesapal", note: "Mobile Money & Card", icon: Smartphone },
-  { value: "stripe", label: "Stripe", note: "International Cards", icon: CreditCard },
 ];
 
 const pesapalMethods: {
@@ -80,7 +77,6 @@ const pesapalMethods: {
 ];
 
 export default function OrdersContent() {
-  const router = useRouter();
   const { getToken } = useAuth();
   const orders = useQuery(api.orders.listMine);
 
@@ -115,57 +111,33 @@ export default function OrdersContent() {
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (token) headers["Authorization"] = `Bearer ${token}`;
 
-      if (paymentProvider === "pesapal") {
-        const res = await fetch("/api/pesapal/initiate", {
-          method: "POST",
-          headers,
-          body: JSON.stringify({
-            orderId: selectedOrder._id,
-            phone,
-            method:
-              pesapalMethod === "mtn"
-                ? "MTN MoMo"
-                : pesapalMethod === "airtel"
-                ? "Airtel Money"
-                : "Card",
-          }),
-        });
-        const data = await res.json();
-        if (data.success && data.redirectUrl) {
-          setPesapalRedirectUrl(data.redirectUrl);
-          toast.success("Opening payment page...");
-        } else {
-          toast.error(data.error ?? "Failed to initiate payment");
-        }
+      const res = await fetch("/api/pesapal/initiate", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          orderId: selectedOrder._id,
+          phone,
+          method:
+            pesapalMethod === "mtn"
+              ? "MTN MoMo"
+              : pesapalMethod === "airtel"
+              ? "Airtel Money"
+              : "Card",
+        }),
+      });
+      const data = await res.json();
+      if (data.success && data.redirectUrl) {
+        setPesapalRedirectUrl(data.redirectUrl);
+        toast.success("Opening payment page...");
       } else {
-        const res = await fetch("/api/stripe/create-payment-intent", {
-          method: "POST",
-          headers,
-          body: JSON.stringify({ orderId: selectedOrder._id }),
-        });
-        const data = await res.json();
-        if (data.success && data.clientSecret) {
-          const stripe = await loadStripeKey();
-          if (stripe) {
-            const { error } = await stripe.confirmCardPayment(data.clientSecret);
-            if (error) {
-              toast.error(error.message ?? "Payment failed");
-            } else {
-              toast.success("Payment successful!");
-              closePayDialog();
-              router.refresh();
-            }
-          }
-        } else {
-          toast.error(data.error ?? "Failed to create payment");
-        }
+        toast.error(data.error ?? "Failed to initiate payment");
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Payment failed");
     } finally {
       setPaying(false);
     }
-  }, [selectedOrder, paymentProvider, pesapalMethod, phone, getToken, closePayDialog, router]);
+  }, [selectedOrder, pesapalMethod, phone, getToken]);
 
   if (orders === undefined) {
     return <p className="text-sm text-muted-foreground">Loading…</p>;
@@ -349,7 +321,7 @@ export default function OrdersContent() {
                 <RadioGroup
                   value={paymentProvider}
                   onValueChange={(v) => setPaymentProvider(v as PaymentProvider)}
-                  className="grid grid-cols-2 gap-3"
+                  className="grid grid-cols-1 gap-3"
                 >
                   {paymentProviders.map((provider) => {
                     const selected = paymentProvider === provider.value;
@@ -426,14 +398,6 @@ export default function OrdersContent() {
                 </div>
               )}
 
-              {/* Stripe note */}
-              {paymentProvider === "stripe" && (
-                <div className="flex items-center gap-2 rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground">
-                  <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                  Secure card payment powered by Stripe.
-                </div>
-              )}
-
               {/* Actions */}
               <div className="flex gap-2">
                 <Button
@@ -446,7 +410,7 @@ export default function OrdersContent() {
                   ) : (
                     <CreditCard className="h-4 w-4 mr-2" />
                   )}
-                  {paymentProvider === "pesapal" ? "Pay with Pesapal" : "Pay with Card"}
+                  Pay with Pesapal
                 </Button>
                 <Button variant="outline" onClick={closePayDialog} disabled={paying}>
                   Cancel
@@ -458,9 +422,4 @@ export default function OrdersContent() {
       </Dialog>
     </div>
   );
-}
-
-async function loadStripeKey() {
-  const { loadStripe } = await import("@stripe/stripe-js");
-  return loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "");
 }

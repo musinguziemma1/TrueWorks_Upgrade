@@ -25,7 +25,6 @@ const publicRoutes = [
   "/pesapal-callback",
   "/api/checkout",
   "/api/pesapal",
-  "/api/stripe",
   "/_next",
   "/favicon.ico",
 ];

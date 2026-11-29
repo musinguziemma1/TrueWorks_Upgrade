@@ -35,10 +35,6 @@ const REQUIRED_BASE_DIRECTIVES = [
  * Third-party domains that MUST remain in their respective directives
  */
 const THIRD_PARTY_ALLOWANCES = {
-  stripe: {
-    domains: ["https://js.stripe.com", "https://api.stripe.com"],
-    requiredIn: ["script-src", "frame-src", "connect-src"],
-  },
   youtube: {
     domains: ["https://www.youtube.com"],
     requiredIn: ["frame-src"],
@@ -62,8 +58,6 @@ const THIRD_PARTY_ALLOWANCES = {
   integrations: {
     domains: [
       "https://*.convex.cloud",
-      "https://api.stripe.com",
-      "https://js.stripe.com",
       "https://va.vercel-scripts.com",
     ],
     requiredIn: ["script-src", "connect-src"],
@@ -333,7 +327,7 @@ if (result.success) {
   console.log("✓ TEST PASSED: Baseline security posture captured successfully!");
   console.log("\n  This confirms:");
   console.log("  ✓ All required CSP directives are present");
-  console.log("  ✓ Third-party allowances (Stripe, YouTube, Vimeo, Convex) are configured");
+  console.log("  ✓ Third-party allowances (YouTube, Vimeo, Convex) are configured");
   console.log("  ✓ Security headers are properly set");
   console.log("  ✓ Security constraints (object-src, base-uri, form-action) are enforced");
   console.log("\n  After implementing the fix, this test should STILL PASS.");

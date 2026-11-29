@@ -20,14 +20,7 @@ import {
   Lock,
   Download,
 } from "lucide-react";
-import { loadStripe } from "@stripe/stripe-js";
 import { useAuth } from "@/lib/auth/provider";
-import {
-  Elements,
-  PaymentElement,
-  useStripe,
-  useElements,
-} from "@stripe/react-stripe-js";
 import { api } from "@convex/_generated/api";
 import { convexClient } from "@/lib/convex";
 import { cn } from "@/lib/utils";
@@ -51,12 +44,8 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 
-type PaymentProvider = "pesapal" | "stripe";
+type PaymentProvider = "pesapal";
 type PesapalMethod = "mtn" | "airtel" | "card";
-
-const stripePromise = loadStripe(
-  process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""
-);
 
 const steps = [
   { label: "Cart", href: "/cart", done: true },
@@ -75,73 +64,13 @@ const pesapalMethods: {
   { value: "card", label: "Visa / Mastercard", note: "Debit or credit card", icon: CreditCard },
 ];
 
-function StripePaymentForm({
-  onSuccess,
-  onError,
-}: {
-  clientSecret: string;
-  onSuccess: () => void;
-  onError: (msg: string) => void;
-}) {
-  const stripe = useStripe();
-  const elements = useElements();
-  const [processing, setProcessing] = useState(false);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!stripe || !elements) return;
-
-    setProcessing(true);
-    try {
-      const { error } = await stripe.confirmPayment({
-        elements,
-        confirmParams: {
-          return_url: `${window.location.origin}/order-confirmation`,
-        },
-        redirect: "if_required",
-      });
-
-      if (error) {
-        onError(error.message ?? "Payment failed");
-      } else {
-        onSuccess();
-      }
-    } catch (err) {
-      onError(err instanceof Error ? err.message : "Payment failed");
-    } finally {
-      setProcessing(false);
-    }
-  };
-
-  return (
-    <div className="space-y-4">
-      <PaymentElement />
-      <Button
-        size="lg"
-        disabled={!stripe || processing}
-        onClick={handleSubmit}
-        className="w-full gradient-gold text-sm font-semibold text-primary-dark shadow-md shadow-accent/20 hover:brightness-105"
-      >
-        {processing ? (
-          <>
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Processing...
-          </>
-        ) : (
-          "Pay with Card"
-        )}
-      </Button>
-    </div>
-  );
-}
-
 export default function CheckoutContent() {
   const formatPrice = useFormatPrice();
   const router = useRouter();
   const { track } = useAnalytics();
   const { items, totalItems, totalPrice, clearCart } = useCart();
   const { loading: authLoaded, isAuthenticated: isSignedIn, getToken, user } = useAuth();
-  const { currency, pesapalEnabled, stripeEnabled, taxRate, taxAutoCalculate } = useSettings();
+  const { currency, pesapalEnabled, taxRate, taxAutoCalculate } = useSettings();
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [firstName, setFirstName] = useState("");
@@ -161,9 +90,7 @@ export default function CheckoutContent() {
   );
   const [couponLoading, setCouponLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [stripeClientSecret, setStripeClientSecret] = useState<string | null>(null);
   const [orderId, setOrderId] = useState<string | null>(null);
-  const [convexOrderId, setConvexOrderId] = useState<string | null>(null);
   const [pesapalDialogOpen, setPesapalDialogOpen] = useState(false);
   const [pesapalRedirectUrl, setPesapalRedirectUrl] = useState<string | null>(null);
 
@@ -213,9 +140,8 @@ export default function CheckoutContent() {
   const paymentProviders = useMemo(() => {
     return [
       ...(pesapalEnabled ? [{ value: "pesapal" as const, label: "Pesapal", note: "Mobile Money & Card", icon: Smartphone as typeof Smartphone }] : []),
-      ...(stripeEnabled ? [{ value: "stripe" as const, label: "Stripe", note: "International Cards", icon: CreditCard as typeof CreditCard }] : []),
     ];
-  }, [pesapalEnabled, stripeEnabled]);
+  }, [pesapalEnabled]);
 
   // Ensure paymentProvider is always a valid available provider
   const safePaymentProvider: PaymentProvider =
@@ -252,8 +178,6 @@ export default function CheckoutContent() {
           ? Math.round(totalPrice * (coupon.value / 100))
           : Math.min(coupon.value, totalPrice);
       setAppliedCoupon({ code: coupon.code, discount });
-      // Force a new payment intent with the discounted amount
-      setStripeClientSecret(null);
       toast.success("Coupon applied", {
         description: `You save ${discount.toLocaleString()} on this order`,
       });
@@ -267,40 +191,7 @@ export default function CheckoutContent() {
   const removeCoupon = () => {
     setAppliedCoupon(null);
     setCouponCode("");
-    setStripeClientSecret(null);
   };
-
-  const createStripePaymentIntent = useCallback(async () => {
-    try {
-      const response = await fetch(`/api/stripe/create-payment-intent`, {
-        method: "POST",
-        headers: await authHeaders(),
-        body: JSON.stringify({
-          orderId: convexOrderId,
-          currency: currency.toLowerCase(),
-        }),
-      });
-      const data = await response.json();
-      if (data.success) {
-        setStripeClientSecret(data.clientSecret);
-      } else {
-        throw new Error(data.error || "Failed to initialize payment");
-      }
-    } catch (err) {
-      toast.error("Payment initialization failed", {
-        description: err instanceof Error ? err.message : "Please try again",
-      });
-    }
-  }, [authHeaders, convexOrderId, currency]);
-
-  useEffect(() => {
-    if (safePaymentProvider !== "stripe" || !convexOrderId || stripeClientSecret) return;
-    // Defer to a macrotask so state updates happen outside the effect body.
-    const t = window.setTimeout(() => {
-      void createStripePaymentIntent();
-    }, 0);
-    return () => window.clearTimeout(t);
-  }, [safePaymentProvider, convexOrderId, stripeClientSecret, createStripePaymentIntent]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -311,10 +202,6 @@ export default function CheckoutContent() {
         description: "Please sign in to complete your order",
       });
       router.push("/sign-in?redirect_url=/checkout");
-      return;
-    }
-
-    if (safePaymentProvider === "stripe" && orderId) {
       return;
     }
 
@@ -336,13 +223,11 @@ export default function CheckoutContent() {
           customerName: `${firstName} ${lastName}`.trim(),
           sessionId: getAnalyticsSessionId(),
           paymentMethod:
-            safePaymentProvider === "pesapal"
-              ? pesapalMethod === "mtn"
-                ? "MTN MoMo"
-                : pesapalMethod === "airtel"
-                ? "Airtel Money"
-                : "Card"
-              : "Stripe Card",
+            pesapalMethod === "mtn"
+              ? "MTN MoMo"
+              : pesapalMethod === "airtel"
+              ? "Airtel Money"
+              : "Card",
           currency: currency,
           couponCode: appliedCoupon?.code || undefined,
           billingAddress: {
@@ -359,7 +244,6 @@ export default function CheckoutContent() {
 
       if (result.success) {
         setOrderId(result.orderNumber);
-        setConvexOrderId(result.orderId);
 
         if (safePaymentProvider === "pesapal") {
           const initiateResponse = await fetch("/api/pesapal/initiate", {
@@ -396,15 +280,6 @@ export default function CheckoutContent() {
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  const handleStripeSuccess = () => {
-    clearCart();
-    router.push(`/order-confirmation?order=${orderId}&total=${finalTotal}`);
-  };
-
-  const handleStripeError = (msg: string) => {
-    toast.error("Payment failed", { description: msg });
   };
 
   const pesapalPaymentDialog = (
@@ -803,7 +678,6 @@ export default function CheckoutContent() {
                     onValueChange={(v) => {
                       if (v) {
                         setPaymentProvider(v as PaymentProvider);
-                        setStripeClientSecret(null);
                         setOrderId(null);
                       }
                     }}
@@ -900,53 +774,8 @@ export default function CheckoutContent() {
                       </p>
                     </div>
                   )}
-
-                  {safePaymentProvider === "stripe" && (
-                    <div className="space-y-3">
-                      <p className="flex items-center gap-2 text-xs text-muted">
-                        <ShieldCheck className="h-4 w-4 text-success" />
-                        Secure card payment powered by Stripe.
-                      </p>
-                    </div>
-                  )}
                 </CardContent>
               </Card>
-              )}
-
-              {safePaymentProvider === "stripe" && stripeClientSecret && (
-                <Card className="border-border/70 shadow-card">
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2.5 text-lg">
-                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/[0.06]">
-                        <CreditCard className="h-4 w-4 text-primary" />
-                      </span>
-                      Card Details
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <Elements
-                      stripe={stripePromise}
-                      options={{
-                        clientSecret: stripeClientSecret,
-                        appearance: {
-                          theme: "stripe",
-                          variables: {
-                            colorPrimary: "#0B2545",
-                            colorBackground: "#ffffff",
-                            colorText: "#0B2545",
-                            borderRadius: "8px",
-                          },
-                        },
-                      }}
-                    >
-                      <StripePaymentForm
-                        clientSecret={stripeClientSecret}
-                        onSuccess={handleStripeSuccess}
-                        onError={handleStripeError}
-                      />
-                    </Elements>
-                  </CardContent>
-                </Card>
               )}
             </div>
 
@@ -1057,27 +886,6 @@ export default function CheckoutContent() {
                       <>
                         <Lock className="mr-2 h-4 w-4" />
                         Pay {formatPrice(finalTotal)}
-                      </>
-                    )}
-                  </Button>
-                )}
-
-                {safePaymentProvider === "stripe" && !stripeClientSecret && (
-                  <Button
-                    type="submit"
-                    size="lg"
-                    disabled={isSubmitting}
-                    className="w-full gradient-gold text-sm font-semibold text-primary-dark shadow-md shadow-accent/20 hover:brightness-105"
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Creating Order...
-                      </>
-                    ) : (
-                      <>
-                        <Lock className="mr-2 h-4 w-4" />
-                        Continue to Card Payment
                       </>
                     )}
                   </Button>

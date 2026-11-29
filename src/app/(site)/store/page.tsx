@@ -6,6 +6,7 @@ import { convexServer } from "@/lib/convex-server";
 import { STORE_DEFAULT_SORT, STORE_ITEMS_PER_PAGE } from "@/lib/store-constants";
 import type { StoreProduct } from "@/components/product/product-card";
 import StoreContent from "./content";
+import { serializeJsonLd } from "@/lib/json-ld";
 // Refresh the prerendered first page periodically; the client query supplies
 // live data as soon as the page hydrates.
 export const revalidate = 300;
@@ -154,7 +155,7 @@ export default async function StorePage() {
     <Suspense fallback={<StoreSkeleton />}>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
       />
       <StoreContent initialProducts={initialProducts} />
     </Suspense>

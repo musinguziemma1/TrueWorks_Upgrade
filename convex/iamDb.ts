@@ -8,6 +8,7 @@
 // call these via `ctx.runMutation` / `ctx.runQuery`.
 
 import { internalMutation, internalQuery } from "./_generated/server";
+import type { MutationCtx } from "./_generated/server";
 import { v } from "convex/values";
 import { normalizeEmail, sha256Hex, randomToken } from "./lib/tokens";
 import { internal } from "./_generated/api";
@@ -27,28 +28,55 @@ const USER_ROLE = v.union(
 
 // ======================== SHARED HELPERS ========================
 
-async function rateLimitState(
-  ctx: any,
+/** Duplicate rows (left by the old insert-per-window bug) removed per call. */
+const RATE_LIMIT_DEDUPE_BATCH = 25;
+
+/**
+ * Fixed-window rate limiter keeping exactly ONE row per key.
+ *
+ * SECURITY: an earlier version inserted a fresh row whenever the window had
+ * expired, while `.first()` kept returning the oldest (expired) row — so after
+ * the first window every request was allowed and the limiter was silently
+ * disabled. The window is now reset in place, and any leftover duplicate rows
+ * for the key are deleted as they are encountered.
+ */
+export async function rateLimitState(
+  ctx: MutationCtx,
   key: string,
   now: number,
   windowMs: number,
   maxAttempts: number
 ): Promise<{ allowed: boolean; remaining: number }> {
-  const windowStart = now - windowMs;
-  const existing = await (ctx.db.query("rateLimits") as any)
-    .withIndex("by_key", (q: any) => q.eq("key", key))
-    .first();
+  const rows = await ctx.db
+    .query("rateLimits")
+    .withIndex("by_key", (q) => q.eq("key", key))
+    .take(RATE_LIMIT_DEDUPE_BATCH + 1);
 
-  if (existing && existing.windowStart > windowStart) {
-    if (existing.count >= maxAttempts) {
-      return { allowed: false, remaining: 0 };
-    }
-    await ctx.db.patch(existing._id, { count: existing.count + 1 });
-    return { allowed: true, remaining: maxAttempts - existing.count - 1 };
+  // Keep the row with the most recent window; drop the rest.
+  let existing = rows[0];
+  for (const row of rows) {
+    if (row.windowStart > existing.windowStart) existing = row;
+  }
+  for (const row of rows) {
+    if (row._id !== existing._id) await ctx.db.delete(row._id);
   }
 
-  await ctx.db.insert("rateLimits", { key, windowStart: now, count: 1 });
-  return { allowed: true, remaining: maxAttempts - 1 };
+  if (!existing) {
+    await ctx.db.insert("rateLimits", { key, windowStart: now, count: 1 });
+    return { allowed: true, remaining: maxAttempts - 1 };
+  }
+
+  if (existing.windowStart <= now - windowMs) {
+    // Window expired: start a new one on the same row.
+    await ctx.db.patch(existing._id, { windowStart: now, count: 1 });
+    return { allowed: true, remaining: maxAttempts - 1 };
+  }
+
+  if (existing.count >= maxAttempts) {
+    return { allowed: false, remaining: 0 };
+  }
+  await ctx.db.patch(existing._id, { count: existing.count + 1 });
+  return { allowed: true, remaining: maxAttempts - existing.count - 1 };
 }
 
 // ======================== QUERIES ========================
@@ -94,10 +122,12 @@ export const findVerificationTokensByHash = internalQuery({
 export const findMfaFactorByUser = internalQuery({
   args: { userId: v.string() },
   handler: async (ctx, { userId }) => {
-    return await ctx.db
+    const factors = await ctx.db
       .query("mfaFactors")
       .withIndex("by_userId", (q) => q.eq("userId", userId as any))
-      .first();
+      .take(10);
+    // Prefer the active (verified) factor; otherwise the newest pending setup.
+    return factors.find((f) => f.verified) ?? factors[factors.length - 1] ?? null;
   },
 });
 
@@ -313,13 +343,20 @@ export const validateSession = internalMutation({
     if (Date.now() > session.absoluteExpiresAt) return { valid: false };
     if (Date.now() > session.idleExpiresAt) return { valid: false };
 
+    const user = await ctx.db.get(session.userId);
+    if (!user) return { valid: false };
+
+    // SECURITY: a suspended account loses access immediately, even if it still
+    // holds an unexpired session. Revoke the session so it cannot be reused.
+    if (user.status === "suspended") {
+      await ctx.db.patch(session._id, { revoked: true, revokedAt: Date.now() });
+      return { valid: false };
+    }
+
     await ctx.db.patch(session._id, {
       lastActiveAt: Date.now(),
       idleExpiresAt: Date.now() + SESSION_IDLE_MS,
     });
-
-    const user = await ctx.db.get(session.userId);
-    if (!user) return { valid: false };
 
     return { valid: true, session, user };
   },
@@ -573,7 +610,8 @@ export const registerUser = internalMutation({
       loginCount: 0,
     });
 
-    const verifyToken = await sha256Hex(`${args.email}:email_verify:${now}:${Math.random()}`);
+    // 256-bit CSPRNG token; only its hash is stored.
+    const verifyToken = randomToken(32);
     const tokenHash = await sha256Hex(verifyToken);
     await ctx.db.insert("verificationTokens", {
       email: args.email,
@@ -655,7 +693,8 @@ export const revokeAllSessions = internalMutation({
 export const createVerificationToken = internalMutation({
   args: { email: v.string(), type: v.string(), expiresInMs: v.number() },
   handler: async (ctx, { email, type, expiresInMs }) => {
-    const rawToken = await sha256Hex(`${email}:${type}:${Date.now()}:${Math.random()}`);
+    // 256-bit CSPRNG token; only its hash is stored.
+    const rawToken = randomToken(32);
     const tokenHash = await sha256Hex(rawToken);
     const now = Date.now();
 
@@ -726,6 +765,14 @@ export const verifyLoginCode = internalMutation({
   },
   handler: async (ctx, { email, code, rememberMe, ipAddress, userAgent }) => {
     const normalized = normalizeEmail(email);
+
+    // SECURITY: a 6-digit code must not be brute-forceable. Allow a few guesses
+    // per address per window; the limiter row commits even on failure.
+    const rl = await rateLimitState(ctx, `login_code:${normalized}`, Date.now(), 10 * 60 * 1000, 5);
+    if (!rl.allowed) {
+      return { ok: false as const, error: "Too many attempts. Please sign in again later." };
+    }
+
     const codeHash = await sha256Hex(code);
     const all = await ctx.db
       .query("verificationTokens")
@@ -741,6 +788,9 @@ export const verifyLoginCode = internalMutation({
       .withIndex("by_normalizedEmail", (q) => q.eq("normalizedEmail", normalized))
       .first();
     if (!user) return { ok: false as const, error: "User not found." };
+    if (user.status === "suspended") {
+      return { ok: false as const, error: "This account has been suspended." };
+    }
 
     const rawToken = randomToken(32);
     const now = Date.now();
@@ -839,6 +889,14 @@ export const recordSecurityEvent = internalMutation({
 export const insertMfaFactor = internalMutation({
   args: { userId: v.string(), secret: v.string() },
   handler: async (ctx, { userId, secret }) => {
+    // Drop abandoned, never-verified setups so only one pending secret exists.
+    const existing = await ctx.db
+      .query("mfaFactors")
+      .withIndex("by_userId", (q) => q.eq("userId", userId as any))
+      .take(50);
+    for (const f of existing) {
+      if (!f.verified) await ctx.db.delete(f._id);
+    }
     return await ctx.db.insert("mfaFactors", {
       userId: userId as any,
       secret,
@@ -846,6 +904,17 @@ export const insertMfaFactor = internalMutation({
       createdAt: Date.now(),
       updatedAt: Date.now(),
     });
+  },
+});
+
+export const deleteMfaFactorsForUser = internalMutation({
+  args: { userId: v.string() },
+  handler: async (ctx, { userId }) => {
+    const factors = await ctx.db
+      .query("mfaFactors")
+      .withIndex("by_userId", (q) => q.eq("userId", userId as any))
+      .take(50);
+    for (const f of factors) await ctx.db.delete(f._id);
   },
 });
 

@@ -94,8 +94,6 @@ export const SETTING_FIELDS: SettingField[] = [
     { value: "live", label: "Live (production)" },
   ], status: "live" },
   { key: "pesapalEmail", tab: "payment", type: "email", label: "Pesapal Notification Email", default: "", placeholder: "payments@trueworks.com", status: "live", validate: (v) => { const s = String(v).trim(); if (!s) return null; return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) ? null : "Enter a valid email address" } },
-  { key: "stripeEnabled", tab: "payment", type: "boolean", label: "Stripe (Card)", description: "International card payments", default: true, status: "live" },
-  { key: "stripeEmail", tab: "payment", type: "email", label: "Stripe Notification Email", default: "", placeholder: "payments@trueworks.com", status: "live", validate: (v) => { const s = String(v).trim(); if (!s) return null; return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) ? null : "Enter a valid email address" } },
   { key: "mtnMomoEnabled", tab: "payment", type: "boolean", label: "MTN Mobile Money", description: "Direct MTN MoMo payments", default: false, status: "planned" },
   { key: "airtelMoneyEnabled", tab: "payment", type: "boolean", label: "Airtel Money", description: "Direct Airtel payments", default: false, status: "planned" },
   { key: "paypalEnabled", tab: "payment", type: "boolean", label: "PayPal", description: "PayPal payments", default: false, status: "planned" },
@@ -125,7 +123,7 @@ export const SETTING_FIELDS: SettingField[] = [
   { key: "maxLoginAttempts", tab: "security", type: "number", label: "Max Login Attempts", default: 5, min: 1, max: 50, status: "live" },
   { key: "requireVerificationCode", tab: "security", type: "boolean", label: "Verification Code at Sign-In", description: "Require email verification code to complete sign-in", default: true, status: "live" },
   { key: "verificationCodeExpiry", tab: "security", type: "number", label: "Verification Code Expiry (minutes)", default: 10, min: 1, max: 60, status: "live" },
-  { key: "signOutVerification", tab: "security", type: "boolean", label: "Verification at Sign-Out", description: "Require verification code to sign out of admin sessions", default: false, status: "live" },
+  { key: "signOutVerification", tab: "security", type: "boolean", label: "Verification at Sign-Out", description: "Not available yet — signing out always ends the session immediately", default: false, status: "planned" },
   { key: "apiRateLimiting", tab: "security", type: "boolean", label: "API Rate Limiting", description: "Throttle requests to prevent abuse", default: true, status: "live" },
   { key: "ipWhitelist", tab: "security", type: "boolean", label: "IP Whitelist", description: "Restrict admin access to specific IPs", default: false, status: "planned" },
   { key: "apiKey", tab: "security", type: "text", label: "API Key", default: "", secret: true, status: "live" },
@@ -145,7 +143,7 @@ export const PUBLIC_SETTING_KEYS = [
   "siteLogo", "siteFavicon",
   "primaryColor", "secondaryColor", "accentColor", "backgroundColor",
   "surfaceColor", "foregroundColor", "headingFont", "bodyFont", "customCss",
-  "currency", "taxRate", "pesapalEnabled", "stripeEnabled",
+  "currency", "taxRate", "pesapalEnabled",
 ] as const;
 
 /** Sentinel used in getAll for secret values — never leaks the real secret. */

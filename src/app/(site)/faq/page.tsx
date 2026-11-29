@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import FaqContent from "./content";
+import { serializeJsonLd } from "@/lib/json-ld";
 
 export const metadata: Metadata = {
   title: "FAQ - TrueWorks Ventures",
@@ -50,7 +51,7 @@ export default function FaqPage() {
         name: "What payment methods do you accept?",
         acceptedAnswer: {
           "@type": "Answer",
-          text: "We accept Mobile Money (MTN, Airtel), Stripe (credit/debit cards), and Pesapal for local payment methods across Africa.",
+          text: "We accept Mobile Money (MTN, Airtel) and Visa/Mastercard debit or credit cards, all processed securely through Pesapal.",
         },
       },
       {
@@ -84,7 +85,7 @@ export default function FaqPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}
       />
       <FaqContent />
     </>

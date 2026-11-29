@@ -71,7 +71,6 @@ bash tests/run-all-preservation-tests.sh
 **What it checks**:
 - All 11 CSP directives are present (default-src, script-src, style-src, img-src, font-src, connect-src, frame-src, worker-src, object-src, base-uri, form-action)
 - Third-party allowances for:
-  - Stripe (script-src, frame-src, connect-src)
   - YouTube (frame-src)
   - Vimeo (frame-src)
   - Convex (connect-src with WebSocket)

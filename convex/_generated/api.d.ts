@@ -66,7 +66,6 @@ import type * as seed from "../seed.js";
 import type * as settings from "../settings.js";
 import type * as settingsSchema from "../settingsSchema.js";
 import type * as storage from "../storage.js";
-import type * as stripe from "../stripe.js";
 import type * as subscriberExport from "../subscriberExport.js";
 import type * as subscribers from "../subscribers.js";
 import type * as testSmtp from "../testSmtp.js";
@@ -138,7 +137,6 @@ declare const fullApi: ApiFromModules<{
   settings: typeof settings;
   settingsSchema: typeof settingsSchema;
   storage: typeof storage;
-  stripe: typeof stripe;
   subscriberExport: typeof subscriberExport;
   subscribers: typeof subscribers;
   testSmtp: typeof testSmtp;

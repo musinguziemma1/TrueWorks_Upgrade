@@ -1,6 +1,6 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
-import { requireAdmin, requireAdminSilent, requireEditor } from "./users";
+import { getCurrentUser, requireAdmin, requireAdminSilent, requireEditor } from "./users";
 import { checkRateLimit } from "./rateLimit";
 import { auditLog } from "./lib/audit";
 import { sanitizeSearch } from "./lib/sanitize";
@@ -120,24 +120,32 @@ export const create = mutation({
       throw new Error("Rating must be between 1 and 5");
     }
 
+    if (args.content.length > 5000) throw new Error("Review is too long");
+    if (args.customerName.trim().length === 0 || args.customerName.length > 120) {
+      throw new Error("Please enter a valid name");
+    }
+
+    const me = await getCurrentUser(ctx);
+
+    // Rate limit per product per author. Signed-in authors are keyed by account
+    // (a display name is trivially changed, so it is not a useful key alone).
     await checkRateLimit(
       ctx,
       "review",
-      `${args.productId}:${args.customerName.toLowerCase().trim()}`,
+      `${args.productId}:${me ? me._id : args.customerName.toLowerCase().trim()}`,
       3,
       3_600_000
     );
 
-    // Verify the review is from a genuine purchaser. Only check when an email
-    // is supplied and only cross-reference completed orders for that email.
+    // SECURITY: the "verified purchaser" badge is only granted to a signed-in
+    // user whose own completed orders contain this product. A client-supplied
+    // email proves nothing (anyone could type a known buyer's address).
     let verified = false;
-    if (args.email && args.email.trim()) {
+    if (me?.email) {
       const completed = await ctx.db
         .query("orders")
-        .withIndex("by_customerEmail", (q) =>
-          q.eq("customerEmail", args.email!.trim().toLowerCase())
-        )
-        .collect();
+        .withIndex("by_customerEmail", (q) => q.eq("customerEmail", me.email))
+        .take(200);
       verified = completed.some(
         (o) =>
           o.paymentStatus === "completed" &&

@@ -2,7 +2,7 @@ import { internalMutation } from "./_generated/server";
 import { v } from "convex/values";
 
 /**
- * Shared settlement helpers used by both payment providers (Pesapal, Stripe).
+ * Shared settlement helpers used by the payment provider (Pesapal).
  *
  * Sales counts, customer lifetime stats and coupon usage are only touched when
  * a payment actually settles (completed) or is reversed (refunded) — never at

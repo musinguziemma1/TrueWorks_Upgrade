@@ -22,10 +22,9 @@ import {
 } from "lucide-react";
 import type { SettingsForm } from "../use-settings-form";
 
-const gatewayKeys = ["pesapalEnabled", "stripeEnabled"]
+const gatewayKeys = ["pesapalEnabled"]
 const gatewayEmailKeys: Record<string, string> = {
   pesapalEnabled: "pesapalEmail",
-  stripeEnabled: "stripeEmail",
 }
 
 function GatewayRow({

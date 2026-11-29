@@ -51,7 +51,7 @@ export const generateKey = mutation({
 });
 
 /**
- * Idempotency guard for inbound provider events (Stripe, Pesapal). Stripe/Pesapal
+ * Idempotency guard for inbound provider events (Pesapal). Pesapal
  * retry deliveries on network failures; without a dedupe record every retry would
  * re-grant downloads and re-send emails. The event table records what we've already
  * processed, so replays are no-ops.

@@ -11,6 +11,7 @@ import { useAuth } from "@/lib/auth/provider";
 import { signInWithPasskey } from "@/lib/auth/passkeys";
 
 export default function SignInPage() {
+  const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
@@ -18,10 +19,12 @@ export default function SignInPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [passkeyLoading, setPasskeyLoading] = useState(false);
-  const [mfaRequired, setMfaRequired] = useState(false);
+  // `?mfa=1` is set after a Google sign-in on an account with two-factor
+  // authentication: the pending token is held in an HttpOnly cookie, so the
+  // challenge request below sends an empty token and the server reads the cookie.
+  const [mfaRequired, setMfaRequired] = useState(() => searchParams.get("mfa") === "1");
   const [mfaToken, setMfaToken] = useState("");
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { login, refresh } = useAuth();
   const redirect = searchParams.get("redirect") || "/account";
 
@@ -70,7 +73,15 @@ export default function SignInPage() {
     });
     const data = await res.json();
     if (res.ok && data.ok) {
-      router.push(redirect);
+      await refresh();
+      if (searchParams.get("redirect")) {
+        router.push(redirect);
+      } else {
+        // Role-aware landing (staff → /admin, customers → /account). The admin
+        // layout re-checks the role server-side, so this is only a convenience.
+        const staffRoles = ["superadmin", "owner", "admin", "editor"];
+        router.push(staffRoles.includes(data.role) ? "/admin" : "/account");
+      }
     } else {
       setError(data.error || "Invalid MFA code");
     }
