@@ -41,7 +41,8 @@ import {
   generateAuthenticationOptions,
   verifyAuthenticationResponse,
 } from "@simplewebauthn/server";
-import { createHash, randomInt, timingSafeEqual } from "node:crypto";
+// NOTE: this module is imported by http.ts and therefore bundled for Convex's
+// default (V8) runtime — use Web Crypto here, never `node:crypto` or `Buffer`.
 
 type Ctx = ActionCtx;
 
@@ -77,12 +78,29 @@ const OAUTH_STATE_COOKIE = "__Host-tw_oauth";
 const DUMMY_PASSWORD_HASH =
   "scrypt$16384$8$1$AAAAAAAAAAAAAAAAAAAAAA==$" + "A".repeat(86) + "==";
 
-/** Constant-time string comparison. */
+/** Constant-time string comparison (no early exit on the first mismatch). */
 function safeEqual(a: string, b: string): boolean {
-  const ab = Buffer.from(a);
-  const bb = Buffer.from(b);
-  if (ab.length !== bb.length) return false;
-  return timingSafeEqual(ab, bb);
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+/** Uniform CSPRNG 6-digit code (rejection sampling avoids modulo bias). */
+function randomSixDigitCode(): string {
+  const range = 900_000;
+  const limit = Math.floor(0x1_0000_0000 / range) * range;
+  const buf = new Uint32Array(1);
+  do {
+    crypto.getRandomValues(buf);
+  } while (buf[0] >= limit);
+  return String(100_000 + (buf[0] % range));
+}
+
+/** PKCE S256 code challenge: base64url(SHA-256(verifier)). */
+async function pkceChallenge(verifier: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+  return toBase64Url(new Uint8Array(digest));
 }
 
 function mfaPendingCookie(value: string, maxAgeSec: number): string {
@@ -389,7 +407,7 @@ export async function loginHandler(ctx: Ctx, request: Request): Promise<Response
   const requireVerification = await ctx.runQuery(internal.settings.getInternal, { key: "requireVerificationCode" });
   if (requireVerification === true) {
     // CSPRNG-generated 6-digit code (Math.random is not cryptographically secure).
-    const code = randomInt(100000, 1000000).toString();
+    const code = randomSixDigitCode();
     await ctx.runMutation(internal.iamDb.createLoginVerification, {
       email: normalized,
       userId: user._id,
@@ -1193,7 +1211,7 @@ export async function googleOauthStartHandler(ctx: Ctx, request: Request): Promi
   // victim into the attacker's account with a pre-obtained authorization code.
   const nonce = randomToken(32);
   const codeVerifier = randomToken(48);
-  const codeChallenge = createHash("sha256").update(codeVerifier).digest("base64url");
+  const codeChallenge = await pkceChallenge(codeVerifier);
   const state = encodeOauthState(JSON.stringify({ n: nonce, redirect: safeRedirect }));
 
   const authUrl = new URL(GOOGLE_AUTH_ENDPOINT);
