@@ -72,7 +72,8 @@ export default function ProductsPage() {
     productType: productType !== "All" ? productType : undefined,
     category: category !== "All" ? category : undefined,
     industry: industry !== "All" ? industry : undefined,
-    status: status !== "All" ? STATUS_MAP[status] : undefined,
+    // "all" (admin-only) really lists every status; omitting it means published.
+    status: status !== "All" ? STATUS_MAP[status] : "all",
     search: debouncedSearch || undefined,
     limit: perPage,
     offset: (page - 1) * perPage,

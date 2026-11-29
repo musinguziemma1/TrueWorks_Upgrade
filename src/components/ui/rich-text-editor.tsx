@@ -26,7 +26,10 @@ import {
   Redo,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useAction } from "convex/react";
+import { api } from "@convex/_generated/api";
+import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import {
   Dialog,
@@ -42,6 +45,19 @@ interface RichTextEditorProps {
   onChange: (value: string) => void;
   placeholder?: string;
   className?: string;
+}
+
+const INLINE_IMAGE = /^data:(image\/(?:png|jpe?g|gif|webp|avif|svg\+xml));base64,([a-z0-9+/=\s]+)$/i;
+
+/** Decode an inline `data:image/...;base64,` URL into upload-ready bytes. */
+function decodeInlineImage(src: string): { contentType: string; bytes: ArrayBuffer } | null {
+  const match = INLINE_IMAGE.exec(src);
+  if (!match) return null;
+  const contentType = match[1].toLowerCase().replace("image/jpg", "image/jpeg");
+  const binary = atob(match[2].replace(/\s/g, ""));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return { contentType, bytes: bytes.buffer };
 }
 
 function ToolbarButton({
@@ -82,6 +98,9 @@ export function RichTextEditor({
   const [showLinkDialog, setShowLinkDialog] = useState(false);
   const [imageUrl, setImageUrl] = useState("");
   const [showImageDialog, setShowImageDialog] = useState(false);
+  const uploadFile = useAction(api.storage.uploadFile);
+  // Inline images already being uploaded, or that failed (never retried in a loop).
+  const handledInlineImages = useRef(new Set<string>());
 
   const editor = useEditor({
     extensions: [
@@ -99,6 +118,57 @@ export function RichTextEditor({
       onChange(editor.getHTML());
     },
   });
+
+  // Images pasted or dropped into the editor arrive as inline base64 data,
+  // which bloats the stored HTML (and every page that loads it) by hundreds of
+  // KB per image. Upload each one to file storage and swap in its URL.
+  useEffect(() => {
+    if (!editor) return;
+    const handled = handledInlineImages.current;
+
+    const uploadInlineImages = () => {
+      editor.state.doc.descendants((node) => {
+        const src = node.type.name === "image" ? node.attrs.src : null;
+        if (typeof src !== "string" || !src.startsWith("data:") || handled.has(src)) return;
+        handled.add(src);
+
+        const decoded = decodeInlineImage(src);
+        if (!decoded) {
+          toast.error("Unsupported pasted image", {
+            description: "Upload it in the Media library and insert it by URL instead.",
+          });
+          return;
+        }
+        const extension = decoded.contentType.split("/")[1].replace("+xml", "").replace("jpeg", "jpg");
+        uploadFile({
+          name: `editor-image-${Date.now()}.${extension}`,
+          content: decoded.bytes,
+          contentType: decoded.contentType,
+          folder: "Editor images",
+        })
+          .then(({ url }) => {
+            if (!url || editor.isDestroyed) return;
+            const { tr } = editor.state;
+            editor.state.doc.descendants((n, pos) => {
+              if (n.type.name === "image" && n.attrs.src === src) {
+                tr.setNodeMarkup(pos, undefined, { ...n.attrs, src: url });
+              }
+            });
+            if (tr.docChanged) editor.view.dispatch(tr);
+          })
+          .catch(() => {
+            toast.error("Couldn't upload pasted image", {
+              description: "It is stored inline for now. Upload it in the Media library and insert it by URL to keep pages fast.",
+            });
+          });
+      });
+    };
+
+    editor.on("update", uploadInlineImages);
+    return () => {
+      editor.off("update", uploadInlineImages);
+    };
+  }, [editor, uploadFile]);
 
   if (!editor) return null;
 

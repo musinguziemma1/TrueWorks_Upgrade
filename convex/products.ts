@@ -67,6 +67,17 @@ function publicProduct(p: Doc<"products">): PublicProduct {
   return { ...rest, hasDownloadableFile: !!(p.downloadableFileStorageId ?? downloadableFile) };
 }
 
+/**
+ * List results feed product cards, pickers and tables — none of which render
+ * the full rich-text `description`. Descriptions can be very large (images
+ * pasted into the editor are stored inline as base64), and returning them made
+ * the homepage download several megabytes before any card could appear. The
+ * full description is still served by `getById` / `getBySlug`.
+ */
+function listItem<T extends { description: string }>(p: T): T {
+  return { ...p, description: "" };
+}
+
 async function adjustCategoryProductCount(ctx: MutationCtx, categoryName: string, delta: number) {
   if (delta === 0) return;
   const category = await ctx.db
@@ -95,47 +106,52 @@ export const list = query({
 
     // SECURITY: Non-admins can only see published products. Admin-supplied
     // status is normalized against the whitelist so arbitrary strings are
-    // rejected rather than interpreted.
-    const rawStatus = sanitizeText(args.status);
-    const status = isAdmin
-      ? pickFromWhitelist(rawStatus, PRODUCT_STATUS, "published")
+    // rejected rather than interpreted; admins may pass "all" explicitly.
+    const rawStatus = sanitizeText(args.status).toLowerCase();
+    const status: (typeof PRODUCT_STATUS)[number] | undefined = isAdmin
+      ? rawStatus === "all"
+        ? undefined
+        : pickFromWhitelist(rawStatus, PRODUCT_STATUS, "published")
       : "published";
+    const category = args.category ? sanitizeText(args.category) : undefined;
+    const industry = args.industry ? sanitizeText(args.industry) : undefined;
 
-    const q = args.category
-      ? ctx.db.query("products").withIndex("by_category", (q) => q.eq("category", sanitizeText(args.category!)))
-      : args.industry
-      ? ctx.db.query("products").withIndex("by_industry", (q) => q.eq("industry", sanitizeText(args.industry!)))
+    // The index only narrows the scan. Every filter is re-applied below, so the
+    // status filter (and `featured`) can never be skipped — previously a
+    // category/industry filter dropped the status check (leaking drafts to the
+    // public) and `featured` was never applied at all.
+    const q = category
+      ? ctx.db.query("products").withIndex("by_category", (q) => q.eq("category", category))
+      : industry
+      ? ctx.db.query("products").withIndex("by_industry", (q) => q.eq("industry", industry))
       : status
       ? ctx.db.query("products").withIndex("by_status", (q) => q.eq("status", status))
       : args.featured !== undefined
       ? ctx.db.query("products").withIndex("by_featured", (q) => q.eq("featured", args.featured!))
       : ctx.db.query("products");
 
-    const matchesProductType = (p: Doc<"products">) =>
-      args.productType === undefined ||
-      (args.productType === "book" ? p.productType === "book" : (p.productType ?? "template") === "template");
+    const lowerSearch = args.search ? sanitizeSearch(args.search).toLowerCase() : "";
+    const matches = (p: Doc<"products">) =>
+      (status === undefined || p.status === status) &&
+      (category === undefined || p.category === category) &&
+      (industry === undefined || p.industry === industry) &&
+      (args.featured === undefined || p.featured === args.featured) &&
+      (args.productType === undefined ||
+        (args.productType === "book" ? p.productType === "book" : (p.productType ?? "template") === "template")) &&
+      (!lowerSearch ||
+        p.name.toLowerCase().includes(lowerSearch) ||
+        p.sku.toLowerCase().includes(lowerSearch) ||
+        p.shortDescription.toLowerCase().includes(lowerSearch));
 
-    if (args.search) {
-      const lower = sanitizeSearch(args.search).toLowerCase();
-      const all = await q.collect();
-      const filtered = all.filter((p) => matchesProductType(p) && (
-        p.name.toLowerCase().includes(lower) ||
-        p.sku.toLowerCase().includes(lower) ||
-        p.shortDescription.toLowerCase().includes(lower)
-      ));
-      const total = filtered.length;
-      const start = args.offset ?? 0;
-      const end = args.limit ? start + args.limit : undefined;
-      const page = filtered.slice(start, end);
-      return { items: isAdmin ? page : page.map((p) => publicProduct(p)), total };
-    }
-
-    const all = (await q.order("desc").collect()).filter(matchesProductType);
+    const all = (await q.order("desc").collect()).filter(matches);
     const total = all.length;
     const start = args.offset ?? 0;
     const end = args.limit ? start + args.limit : undefined;
     const page = all.slice(start, end);
-    return { items: isAdmin ? page : page.map((p) => publicProduct(p)), total };
+    return {
+      items: isAdmin ? page.map(listItem) : page.map((p) => listItem(publicProduct(p))),
+      total,
+    };
   },
 });
 

@@ -37,6 +37,7 @@ import type * as http from "../http.js";
 import type * as iam from "../iam.js";
 import type * as iamDb from "../iamDb.js";
 import type * as iamMutations from "../iamMutations.js";
+import type * as inlineImages from "../inlineImages.js";
 import type * as invitations from "../invitations.js";
 import type * as lib_audit from "../lib/audit.js";
 import type * as lib_mfa from "../lib/mfa.js";
@@ -108,6 +109,7 @@ declare const fullApi: ApiFromModules<{
   iam: typeof iam;
   iamDb: typeof iamDb;
   iamMutations: typeof iamMutations;
+  inlineImages: typeof inlineImages;
   invitations: typeof invitations;
   "lib/audit": typeof lib_audit;
   "lib/mfa": typeof lib_mfa;
