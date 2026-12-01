@@ -1,105 +1,61 @@
 "use client";
 
-import { Search, Download, Rocket, Check } from "lucide-react";
-import { FadeIn } from "./fade-in";
-import { Scribble } from "./scribble";
+import { SectionHead } from "./catalog/kit";
 
 const steps = [
   {
-    icon: Search,
-    eyebrow: "Step 1",
-    title: "Browse the library",
-    description:
-      "Filter by sector, role or workflow. Every template says in plain English what it does and who it's for.",
-    chip: "Plain English",
-    accent: {
-      tint: "from-blue-500/12 to-blue-500/0",
-      iconText: "text-blue-600 dark:text-blue-400",
-      ring: "ring-blue-500/20",
-    },
+    n: "1",
+    title: "Find your system",
+    body: "Filter by sector, role or job. Every listing says in plain English what the file does and who it's for, with a preview before you pay.",
+    fill: "Search or browse the catalogue",
   },
   {
-    icon: Download,
-    eyebrow: "Step 2",
-    title: "Download instantly",
-    description:
-      "Pay once with Mobile Money, Airtel Money, Visa or Mastercard. The file is yours forever - no subscription.",
-    chip: "Pay once",
-    accent: {
-      tint: "from-amber-500/12 to-amber-500/0",
-      iconText: "text-amber-600 dark:text-amber-400",
-      ring: "ring-amber-500/20",
-    },
+    n: "2",
+    title: "Pay once",
+    body: "Mobile Money, Airtel Money, Visa or Mastercard through Pesapal. No subscription. The file and its licence are yours.",
+    fill: "Checkout takes about two minutes",
   },
   {
-    icon: Rocket,
-    eyebrow: "Step 3",
-    title: "Deploy the same day",
-    description:
-      "Open it in Excel or Google Sheets, follow the quick-start guide, and have your own numbers in before close of business.",
-    chip: "Live today",
-    accent: {
-      tint: "from-emerald-500/12 to-emerald-500/0",
-      iconText: "text-emerald-600 dark:text-emerald-400",
-      ring: "ring-emerald-500/20",
-    },
+    n: "3",
+    title: "Use it today",
+    body: "Download straight away, open it in Excel or Google Sheets, follow the quick-start guide and put your own numbers in.",
+    fill: "Most people are working in it the same afternoon",
   },
 ];
 
+/**
+ * "How to order", printed the way mail-order catalogues explained it: a
+ * numbered form with a line to fill in for each step.
+ */
 export default function HowItWorks() {
   return (
-    <section className="bg-white py-20 lg:py-24">
-      <div className="mx-auto max-w-7xl px-6 lg:px-8">
-        <FadeIn className="mx-auto mb-14 max-w-2xl text-center">
-          <h2 className="font-heading text-3xl font-semibold text-primary md:text-4xl">
-            Three steps, <Scribble>one afternoon</Scribble>
-          </h2>
-          <p className="mt-4 text-base leading-relaxed text-muted-foreground">
-            Most people are working in their new file the same day they buy
-            it. Here&apos;s how that usually goes.
-          </p>
-        </FadeIn>
+    <section aria-labelledby="order-heading" className="py-16 lg:py-24">
+      <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-10">
+        <SectionHead
+          id="order-heading"
+          title="How to order"
+          note="Three steps, usually one afternoon. If you get stuck at any of them, a person answers."
+        />
 
-        <div className="relative">
-          {/* Connector line (desktop only) */}
-          <div
-            className="pointer-events-none absolute left-0 right-0 top-12 hidden h-px bg-gradient-to-r from-transparent via-accent/40 to-transparent lg:block"
-            aria-hidden
-          />
-
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-3 lg:gap-8">
-            {steps.map((step, i) => (
-              <FadeIn key={step.title} delay={i * 0.1}>
-                <div className="group relative h-full overflow-hidden rounded-2xl border border-border/70 bg-surface p-7 transition-all duration-300 hover:-translate-y-1 hover:border-accent/40 hover:bg-white hover:shadow-elevated">
-                  <div
-                    className={`pointer-events-none absolute inset-0 bg-gradient-to-br opacity-0 transition-opacity duration-500 group-hover:opacity-100 ${step.accent.tint}`}
-                    aria-hidden
-                  />
-                  <div className="relative flex items-center gap-3">
-                    <span
-                      className={`flex h-14 w-14 items-center justify-center rounded-2xl bg-white shadow-soft ring-1 ${step.accent.ring} ${step.accent.iconText} transition-transform duration-300 group-hover:scale-110`}
-                    >
-                      <step.icon className="h-6 w-6" />
-                    </span>
-                    <span className="font-heading text-xs font-semibold uppercase tracking-[0.22em] text-muted-foreground">
-                      {step.eyebrow}
-                    </span>
-                  </div>
-                  <h3 className="relative mt-5 font-heading text-lg font-semibold text-primary">
-                    {step.title}
-                  </h3>
-                  <p className="relative mt-2 text-sm leading-relaxed text-muted-foreground">
-                    {step.description}
-                  </p>
-                  <div className="relative mt-5 inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent/5 px-2.5 py-1 text-[11px] font-semibold text-accent-dark">
-                    <Check className="h-3 w-3" />
-                    {step.chip}
-                  </div>
-                </div>
-              </FadeIn>
-            ))}
-          </div>
-        </div>
+        <ol className="mt-10 grid border-[1.5px] border-ink md:grid-cols-3">
+          {steps.map((step, i) => (
+            <li
+              key={step.n}
+              className={`relative flex flex-col p-6 sm:p-8 ${i > 0 ? "border-t-[1.5px] border-ink md:border-l-[1.5px] md:border-t-0" : ""}`}
+            >
+              <span className="cat-display flex h-14 w-14 items-center justify-center border-[1.5px] border-ink text-[2rem]" aria-hidden>
+                {step.n}
+              </span>
+              <h3 className="mt-5 text-[1.35rem] font-bold text-ink">{step.title}</h3>
+              <p className="mt-2 max-w-[38ch] leading-relaxed text-ink-soft">{step.body}</p>
+              <p className="mt-auto pt-8">
+                <span className="block border-b border-ink/60 pb-1 text-[0.95rem] text-ink-soft">
+                  {step.fill}
+                </span>
+              </p>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );
