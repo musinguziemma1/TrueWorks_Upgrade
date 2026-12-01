@@ -24,10 +24,9 @@ export default function HeroNavigation({
       <motion.button
         className={`
           group relative flex items-center justify-center w-12 h-12 
-          backdrop-blur-xl bg-white/5 border border-white/10 rounded-full
-          transition-all duration-300
+          neu-dark-raised-sm neu-press border rounded-full
           ${canNavigate && currentSlide > 0 
-            ? 'hover:bg-white/10 hover:border-white/20 cursor-pointer' 
+            ? 'cursor-pointer' 
             : 'opacity-50 cursor-not-allowed'
           }
         `}
@@ -58,7 +57,7 @@ export default function HeroNavigation({
               w-2 h-2 rounded-full transition-all duration-300
               ${index === currentSlide 
                 ? 'bg-[#DAA520] w-8' 
-                : 'bg-white/30 hover:bg-white/50'
+                : 'neu-dark-inset w-3 h-3'
               }
             `}
             whileHover={{ scale: index !== currentSlide ? 1.2 : 1 }}
@@ -70,10 +69,9 @@ export default function HeroNavigation({
       <motion.button
         className={`
           group relative flex items-center justify-center w-12 h-12 
-          backdrop-blur-xl bg-white/5 border border-white/10 rounded-full
-          transition-all duration-300
+          neu-dark-raised-sm neu-press border rounded-full
           ${canNavigate && currentSlide < totalSlides - 1 
-            ? 'hover:bg-white/10 hover:border-white/20 cursor-pointer' 
+            ? 'cursor-pointer' 
             : 'opacity-50 cursor-not-allowed'
           }
         `}

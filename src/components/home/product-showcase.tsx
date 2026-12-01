@@ -11,9 +11,9 @@ import { convexClient } from "@/lib/convex";
 export default function ProductShowcase() {
   if (!convexClient) {
     return (
-      <section className="bg-white py-20 lg:py-24 overflow-hidden">
+      <section className="neu-surface py-20 lg:py-24 overflow-hidden">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
-          <div className="mx-auto max-w-md rounded-2xl border border-dashed border-border bg-surface px-6 py-10 text-center">
+          <div className="mx-auto max-w-md rounded-3xl neu-inset px-6 py-10 text-center">
             <p className="font-heading text-base font-semibold text-primary">
               Previews unavailable right now
             </p>
@@ -43,7 +43,7 @@ function ProductShowcaseInner() {
 
   if (products === undefined) {
     return (
-      <section className="bg-white py-20 lg:py-24 overflow-hidden">
+      <section className="neu-surface py-20 lg:py-24 overflow-hidden">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
           <div className="mb-12 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
@@ -70,7 +70,7 @@ function ProductShowcaseInner() {
   }
 
   return (
-    <section className="bg-white py-20 lg:py-24 overflow-hidden">
+    <section className="neu-surface py-20 lg:py-24 overflow-hidden">
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -103,8 +103,8 @@ function ProductShowcaseInner() {
 
       {/* Marquee */}
       <div className="group/marquee relative">
-        <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-white to-transparent sm:w-40" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-white to-transparent sm:w-40" />
+        <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-[#e7ecf3] to-transparent sm:w-40" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-[#e7ecf3] to-transparent sm:w-40" />
 
         {items.length > 0 ? (
           <div className="marquee-container flex w-max gap-6 px-6 group-hover/marquee:[animation-play-state:paused] group-focus-within/marquee:[animation-play-state:paused] lg:px-8">
@@ -112,7 +112,7 @@ function ProductShowcaseInner() {
               <Link
                 key={`${item._id}-${i}`}
                 href={`/store/${item.slug}`}
-                className="group relative w-[320px] shrink-0 overflow-hidden rounded-xl border border-border/70 bg-white shadow-card transition-all duration-300 hover:-translate-y-1 hover:shadow-elevated sm:w-[380px]"
+                className="neu-raised neu-press group relative my-4 w-[320px] shrink-0 overflow-hidden rounded-3xl transition-all duration-300 hover:-translate-y-1 hover:shadow-elevated sm:w-[380px]"
               >
                 <div className="relative h-56 overflow-hidden bg-muted">
                   {item.thumbnail ? (
@@ -163,7 +163,7 @@ function ProductShowcaseInner() {
             ))}
           </div>
         ) : (
-          <div className="mx-auto max-w-md rounded-2xl border border-dashed border-border bg-surface px-6 py-10 text-center">
+          <div className="mx-auto max-w-md rounded-3xl neu-inset px-6 py-10 text-center">
             <p className="font-heading text-base font-semibold text-primary">
               No bestsellers yet
             </p>

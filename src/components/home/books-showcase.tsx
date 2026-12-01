@@ -38,7 +38,7 @@ function BooksShowcaseInner() {
 
   if (products === undefined) {
     return (
-      <section className="bg-white py-20 lg:py-24">
+      <section className="neu-surface py-20 lg:py-24">
         <div className="mx-auto flex max-w-7xl items-center justify-center px-6 py-12 lg:px-8">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
@@ -53,7 +53,7 @@ function BooksShowcaseInner() {
   const activePrice = activeBook.salePrice ?? activeBook.price;
 
   return (
-    <section className="overflow-hidden bg-white py-20 lg:py-24">
+    <section className="overflow-hidden neu-surface py-20 lg:py-24">
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -67,8 +67,8 @@ function BooksShowcaseInner() {
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">Digital guides and playbooks to help founders, managers and teams make clearer decisions.</p>
         </motion.div>
 
-        <div className="grid overflow-hidden rounded-3xl border border-primary/10 bg-[#f5f7fb] shadow-elevated lg:grid-cols-[1.05fr_0.95fr]">
-          <div className="relative flex min-h-[540px] flex-col justify-between overflow-hidden bg-gradient-to-br from-[#071c38] via-[#0b315c] to-[#235987] p-7 text-white sm:p-10 lg:min-h-[590px]">
+        <div className="neu-raised grid overflow-hidden rounded-[2rem] p-3 lg:grid-cols-[1.05fr_0.95fr] lg:gap-3">
+          <div className="relative flex min-h-[540px] flex-col justify-between overflow-hidden rounded-[1.6rem] bg-gradient-to-br from-[#071c38] via-[#0b315c] to-[#235987] p-7 text-white sm:p-10 lg:min-h-[590px]">
             <div className="absolute -right-32 -top-32 h-80 w-80 rounded-full bg-accent/15 blur-3xl" aria-hidden />
             <div className="absolute -bottom-40 -left-20 h-80 w-80 rounded-full bg-cyan-300/10 blur-3xl" aria-hidden />
 
@@ -94,7 +94,7 @@ function BooksShowcaseInner() {
                   <div className="mt-5 flex flex-wrap items-center gap-4">
                     <span className="font-heading text-2xl font-bold">{formatPrice(activePrice)}</span>
                     {activeBook.salePrice && <span className="text-sm text-white/50 line-through">{formatPrice(activeBook.price)}</span>}
-                    <Link href={`/store/${activeBook.slug}`} className="group inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-primary-dark transition-colors hover:bg-accent-light">Explore book<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></Link>
+                    <Link href={`/store/${activeBook.slug}`} className="neu-gold group inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-semibold">Explore book<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></Link>
                   </div>
                 </motion.div>
               </AnimatePresence>
@@ -103,7 +103,7 @@ function BooksShowcaseInner() {
             </div>
           </div>
 
-          <div className="flex flex-col bg-white p-5 sm:p-7 lg:p-8">
+          <div className="flex flex-col p-5 sm:p-7 lg:p-8">
             <div className="mb-4 flex items-end justify-between gap-4 border-b border-border/70 pb-4">
               <div><p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent-dark">The collection</p><h3 className="mt-1 font-heading text-xl font-semibold text-primary">Choose your next read</h3></div>
               <Link href="/store?type=book" className="hidden items-center gap-1 text-xs font-semibold text-primary hover:text-accent-dark sm:inline-flex">View all <ChevronRight className="h-3.5 w-3.5" /></Link>
@@ -113,7 +113,7 @@ function BooksShowcaseInner() {
               {books.map((book, index) => {
                 const isActive = index === selectedIndex;
                 return (
-                  <button key={book._id} type="button" onClick={() => setActiveIndex(index)} className={`group flex w-full items-center gap-4 rounded-2xl p-3 text-left transition-all ${isActive ? "bg-primary/[0.06] ring-1 ring-primary/15" : "hover:bg-surface"}`} aria-pressed={isActive}>
+                  <button key={book._id} type="button" onClick={() => setActiveIndex(index)} className={`group flex w-full items-center gap-4 rounded-2xl p-3 text-left transition-all ${isActive ? "neu-inset" : "neu-press"}`} aria-pressed={isActive}>
                     <span className="relative h-24 w-[68px] shrink-0 overflow-hidden rounded-md bg-[#f2eee5] shadow-sm ring-1 ring-black/5">
                       {book.thumbnail ? <Image src={book.thumbnail} alt="" fill sizes="68px" className="object-contain" /> : <span className="flex h-full items-center justify-center px-1 text-center text-[9px] text-muted-foreground">Book</span>}
                     </span>
@@ -123,7 +123,7 @@ function BooksShowcaseInner() {
               })}
             </div>
 
-            <Link href="/store?type=book" className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl border border-primary/10 bg-surface px-4 py-3 text-sm font-semibold text-primary transition-colors hover:border-accent/30 hover:bg-accent/5 hover:text-accent-dark sm:hidden"><ShoppingCart className="h-4 w-4" />Browse all books</Link>
+            <Link href="/store?type=book" className="neu-raised-sm neu-press mt-5 inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold text-primary transition-colors hover:border-accent/30 hover:bg-accent/5 hover:text-accent-dark sm:hidden"><ShoppingCart className="h-4 w-4" />Browse all books</Link>
           </div>
         </div>
       </div>

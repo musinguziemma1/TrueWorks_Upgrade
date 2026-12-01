@@ -60,7 +60,7 @@ export default function HeroContent({ slide, onExploreClick, onDemoClick }: Hero
           />
         </motion.div>
 
-        <motion.div className="border-y border-white/10" variants={textFadeIn}>
+        <motion.div className="neu-dark-inset rounded-2xl px-5" variants={textFadeIn}>
           <div className="grid grid-cols-2 divide-x divide-white/10">
             {slide.kpis.slice(0, 2).map((kpi) => (
               <div key={kpi.label} className="py-4 pr-5 first:pl-0 last:pl-5">
@@ -101,7 +101,7 @@ export default function HeroContent({ slide, onExploreClick, onDemoClick }: Hero
             return (
               <motion.div
                 key={feature.name}
-                className="group rounded-xl border border-white/10 bg-white/[0.045] p-3 backdrop-blur-sm transition-colors hover:border-white/20 hover:bg-white/[0.08]"
+                className="neu-dark-raised-sm neu-press group rounded-2xl border p-3"
                 variants={textFadeIn}
               >
                 <IconComponent className="mb-2 h-4 w-4 text-[#DAA520]" />

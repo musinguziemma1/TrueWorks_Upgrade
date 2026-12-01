@@ -277,3 +277,109 @@
   outline-offset: 2px;
   border-radius: 4px;
 }
+
+/* ── Home page: neumorphism ───────────────────────────────────────────────
+   Soft extruded surfaces on the TrueWorks palette. Light sections sit on a
+   cool navy-tinted grey; navy sections use the same idea in dark. Every
+   surface keeps its text at AA contrast; depth never replaces a label. */
+.neu-home {
+  --neu-bg: #e7ecf3;
+  --neu-hi: rgb(255 255 255 / 0.92);
+  --neu-lo: rgb(155 170 194 / 0.62);
+  --neu-navy: #0d2848;
+  --neu-navy-hi: rgb(46 86 138 / 0.32);
+  --neu-navy-lo: rgb(1 8 20 / 0.62);
+}
+.neu-surface {
+  background-color: var(--neu-bg) !important;
+}
+/* Light: raised, small raised, pressed */
+.neu-raised {
+  background-color: var(--neu-bg);
+  border-color: transparent !important;
+  box-shadow: 10px 10px 22px var(--neu-lo), -10px -10px 22px var(--neu-hi);
+}
+.neu-raised-sm {
+  background-color: var(--neu-bg);
+  border-color: transparent !important;
+  box-shadow: 5px 5px 12px var(--neu-lo), -5px -5px 12px var(--neu-hi);
+}
+.neu-inset {
+  background-color: var(--neu-bg);
+  border-color: transparent !important;
+  box-shadow: inset 5px 5px 11px var(--neu-lo), inset -5px -5px 11px var(--neu-hi);
+}
+/* A light raised card sitting on a navy ground: dark shadow, navy highlight */
+.neu-raised-on-dark {
+  background-color: var(--neu-bg);
+  border-color: transparent !important;
+  box-shadow: 12px 12px 28px rgb(1 8 20 / 0.55), -6px -6px 18px rgb(46 86 138 / 0.3);
+}
+/* Dark (navy) */
+.neu-dark-raised {
+  background-color: var(--neu-navy) !important;
+  border-color: rgb(255 255 255 / 0.04) !important;
+  box-shadow: 10px 10px 24px var(--neu-navy-lo), -8px -8px 22px var(--neu-navy-hi);
+}
+.neu-dark-raised-sm {
+  background-color: var(--neu-navy) !important;
+  border-color: rgb(255 255 255 / 0.05) !important;
+  box-shadow: 5px 5px 12px var(--neu-navy-lo), -4px -4px 12px var(--neu-navy-hi);
+}
+.neu-dark-inset {
+  background-color: #0a2240 !important;
+  border-color: transparent !important;
+  box-shadow: inset 5px 5px 12px var(--neu-navy-lo), inset -4px -4px 12px var(--neu-navy-hi);
+}
+/* Interactive: lift on hover, press in on click / when selected */
+.neu-press {
+  transition: box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1), transform 220ms cubic-bezier(0.16, 1, 0.3, 1), background-color 200ms ease;
+}
+.neu-press.neu-raised:hover,
+.neu-press.neu-raised-sm:hover {
+  box-shadow: 7px 7px 16px var(--neu-lo), -7px -7px 16px var(--neu-hi);
+  transform: translateY(-1px);
+}
+.neu-press.neu-raised:active,
+.neu-press.neu-raised-sm:active,
+.neu-press.neu-raised-sm[aria-selected="true"],
+.neu-press.neu-raised-sm[aria-pressed="true"] {
+  transform: none;
+  box-shadow: inset 4px 4px 9px var(--neu-lo), inset -4px -4px 9px var(--neu-hi);
+}
+.neu-press.neu-dark-raised:hover,
+.neu-press.neu-dark-raised-sm:hover {
+  transform: translateY(-1px);
+}
+.neu-press.neu-dark-raised:active,
+.neu-press.neu-dark-raised-sm:active,
+.neu-press.neu-dark-raised-sm[aria-pressed="true"],
+.neu-press.neu-dark-raised-sm[aria-current="true"] {
+  transform: none;
+  box-shadow: inset 4px 4px 10px var(--neu-navy-lo), inset -3px -3px 10px var(--neu-navy-hi);
+}
+/* Gold call-to-action, raised out of whichever ground it sits on */
+.neu-gold {
+  background: linear-gradient(145deg, #e0b23a, #b8860b) !important;
+  color: #071a33 !important;
+  border: 0 !important;
+  box-shadow: 6px 6px 14px rgb(1 8 20 / 0.35), -5px -5px 12px rgb(255 255 255 / 0.12), inset 1px 1px 0 rgb(255 255 255 / 0.35);
+  transition: box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1), transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.neu-gold:hover {
+  transform: translateY(-1px);
+}
+.neu-gold:active {
+  transform: none;
+  box-shadow: inset 4px 4px 9px rgb(120 84 6 / 0.55), inset -3px -3px 8px rgb(255 226 140 / 0.45) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .neu-press,
+  .neu-gold {
+    transition: none;
+  }
+  .neu-press:hover,
+  .neu-gold:hover {
+    transform: none !important;
+  }
+}

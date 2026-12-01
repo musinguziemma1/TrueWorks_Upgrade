@@ -38,7 +38,7 @@ const rows = [
 
 export default function Comparison() {
   return (
-    <section className="bg-white py-20 lg:py-24">
+    <section className="neu-surface py-20 lg:py-24">
       <div className="mx-auto max-w-5xl px-6 lg:px-8">
         <FadeIn className="mb-12 max-w-2xl">
           <h2 className="font-heading text-3xl font-semibold text-primary md:text-4xl">
@@ -51,7 +51,7 @@ export default function Comparison() {
         </FadeIn>
 
         <FadeIn>
-          <div className="overflow-x-auto rounded-2xl border border-border/70 bg-white shadow-card">
+          <div className="neu-raised overflow-x-auto rounded-[2rem] p-2">
             <table className="w-full min-w-[640px] border-collapse text-left">
               <caption className="sr-only">
                 Comparison of building spreadsheets yourself versus buying a TrueWorks system

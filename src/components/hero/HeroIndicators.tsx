@@ -21,10 +21,10 @@ export default function HeroIndicators({
         <motion.button
           key={index}
           className={`
-            group relative flex items-center gap-2 rounded-lg px-2.5 py-2 transition-all duration-300
+            group relative flex items-center gap-2 rounded-xl px-3 py-2 neu-press border
             ${index === currentSlide 
-              ? 'bg-white/10 backdrop-blur-xl border border-white/20' 
-              : 'hover:bg-white/5 backdrop-blur-sm border border-transparent hover:border-white/10'
+              ? 'neu-dark-inset' 
+              : 'neu-dark-raised-sm'
             }
           `}
           onClick={() => onSlideChange(index)}

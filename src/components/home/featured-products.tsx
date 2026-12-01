@@ -21,9 +21,9 @@ const cardVariants = {
 export default function FeaturedProducts() {
   if (!convexClient) {
     return (
-      <section className="relative overflow-hidden bg-surface py-12 lg:py-16">
+      <section className="relative overflow-hidden neu-surface py-12 lg:py-16">
         <div className="relative mx-auto max-w-7xl px-6 lg:px-8">
-          <div className="mx-auto max-w-md rounded-2xl border border-dashed border-border bg-white px-6 py-10 text-center">
+          <div className="mx-auto max-w-md rounded-3xl neu-inset px-6 py-10 text-center">
             <p className="font-heading text-base font-semibold text-primary">
               Templates unavailable right now
             </p>
@@ -62,7 +62,7 @@ function FeaturedProductsInner() {
 
   if (products === undefined) {
     return (
-      <section className="relative overflow-hidden bg-surface py-12 lg:py-16">
+      <section className="relative overflow-hidden neu-surface py-12 lg:py-16">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(120,119,198,0.08),transparent)]" />
         <div className="relative mx-auto max-w-7xl px-6 lg:px-8">
           <div className="flex items-center justify-center py-16">
@@ -74,12 +74,10 @@ function FeaturedProductsInner() {
   }
 
   return (
-    <section className="relative overflow-hidden bg-surface py-12 lg:py-16">
+    <section className="relative overflow-hidden neu-surface py-12 lg:py-16">
       {/* Subtle background decoration */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(120,119,198,0.08),transparent)]" />
-      <div className="absolute -right-32 top-0 h-64 w-64 rounded-full bg-accent/5 blur-3xl" />
-      <div className="absolute -left-32 bottom-0 h-64 w-64 rounded-full bg-primary/5 blur-3xl" />
-
+            
       <div className="relative mx-auto max-w-7xl px-6 lg:px-8">
         {/* Header */}
         <motion.div
@@ -106,7 +104,7 @@ function FeaturedProductsInner() {
           </div>
           <Link
             href="/store"
-            className="group inline-flex shrink-0 items-center gap-2 rounded-xl border border-primary/10 bg-white px-5 py-2.5 text-sm font-semibold text-primary shadow-sm transition-all hover:border-accent/30 hover:bg-accent/5 hover:text-accent-dark hover:shadow-md"
+            className="neu-raised-sm neu-press group inline-flex shrink-0 items-center gap-2 rounded-2xl px-5 py-2.5 text-sm font-semibold text-primary hover:border-accent/30 hover:bg-accent/5 hover:text-accent-dark hover:shadow-md"
           >
             View all templates
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
@@ -114,7 +112,7 @@ function FeaturedProductsInner() {
         </motion.div>
 
         <div className="mb-8 overflow-x-auto pb-1" role="tablist" aria-label="Featured template industries">
-          <div className="flex min-w-max items-center gap-2 rounded-2xl border border-border/70 bg-white/75 p-2 shadow-sm backdrop-blur">
+          <div className="flex min-w-max items-center gap-2 rounded-2xl neu-inset p-2">
             {industries.map((category) => {
               const count = category === "All"
                 ? allFeatured.length
@@ -128,11 +126,11 @@ function FeaturedProductsInner() {
                   aria-selected={active}
                   onClick={() => setActiveIndustry(category)}
                   className={active
-                    ? "rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-primary/15"
-                    : "rounded-xl px-4 py-2.5 text-sm font-medium text-muted transition-colors hover:bg-surface hover:text-primary"}
+                    ? "neu-raised-sm rounded-xl px-4 py-2.5 text-sm font-semibold text-primary"
+                    : "rounded-xl px-4 py-2.5 text-sm font-medium text-muted transition-colors hover:text-primary"}
                 >
                   {category}
-                  <span className={active ? "ml-2 text-xs text-white/60" : "ml-2 text-xs text-muted-foreground"}>
+                  <span className={active ? "ml-2 text-xs text-accent-dark" : "ml-2 text-xs text-muted-foreground"}>
                     {count}
                   </span>
                 </button>
@@ -154,12 +152,12 @@ function FeaturedProductsInner() {
                 viewport={{ once: true, margin: "-60px" }}
                 className="h-full"
               >
-                <ProductCard product={product} className="h-full" />
+                <ProductCard product={product} className="neu-raised neu-press h-full rounded-3xl border-0" />
               </motion.div>
             ))}
           </div>
         ) : (
-          <div className="mx-auto max-w-md rounded-2xl border border-dashed border-border bg-white px-6 py-10 text-center">
+          <div className="mx-auto max-w-md rounded-3xl neu-inset px-6 py-10 text-center">
             <p className="font-heading text-base font-semibold text-primary">
               No templates in this category yet
             </p>

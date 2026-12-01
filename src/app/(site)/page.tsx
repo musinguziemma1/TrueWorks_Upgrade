@@ -70,7 +70,7 @@ export default function HomePage() {
   };
 
   return (
-    <>
+    <div className="neu-home">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(websiteJsonLd) }}
@@ -89,7 +89,7 @@ export default function HomePage() {
       <Comparison />
       <FreeResource />
       <FinalCTA />
-    </>
+    </div>
   );
 }
 

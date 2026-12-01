@@ -178,9 +178,9 @@ export default function FreeResource() {
   };
 
   return (
-    <section id="free-template" className="bg-surface py-20 lg:py-24">
+    <section id="free-template" className="neu-surface py-20 lg:py-24">
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
-          <div className="relative overflow-hidden rounded-3xl">
+          <div className="neu-raised relative overflow-hidden rounded-[2rem]">
             <NavyBackground intensity="rich" variant="dense" />
             <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-accent/10 blur-3xl" aria-hidden />
             <div className="absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-accent/[0.06] blur-3xl" aria-hidden />
@@ -242,7 +242,7 @@ export default function FreeResource() {
                         setEmail(e.target.value);
                         setStatus("idle");
                       }}
-                      className={`h-12 w-full rounded-lg border bg-white/[0.08] px-4 text-sm text-white placeholder:text-white/70 outline-none transition-colors focus:bg-white/[0.12] ${
+                      className={`neu-dark-inset h-12 w-full rounded-2xl border px-4 text-sm text-white placeholder:text-white/70 outline-none transition-colors focus:bg-white/[0.12] ${
                         status === "error"
                           ? "border-red-400/70"
                           : "border-white/20 focus:border-accent/60"
@@ -253,7 +253,7 @@ export default function FreeResource() {
                     type="submit"
                     size="lg"
                     disabled={sending}
-                    className="h-12 shrink-0 gradient-gold px-6 text-sm font-semibold text-primary-dark shadow-lg shadow-accent/20 hover:brightness-105 disabled:opacity-60"
+                    className="neu-gold h-12 shrink-0 rounded-2xl px-6 text-sm font-semibold disabled:opacity-60"
                   >
                     {sending ? (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -310,7 +310,7 @@ function AnimateSector({ sector }: { sector: SectorPreview }) {
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -12 }}
         transition={{ duration: 0.4, ease: "easeOut" }}
-        className="rounded-2xl border border-white/10 bg-white p-6 shadow-elevated"
+        className="neu-raised-on-dark rounded-3xl p-6"
       >
         <div className="mb-5 flex items-center justify-between">
           <span className="font-heading text-sm font-semibold text-primary">
@@ -324,7 +324,7 @@ function AnimateSector({ sector }: { sector: SectorPreview }) {
           {sector.kpis.map((kpi) => (
             <div
               key={kpi.label}
-              className="rounded-lg border border-border/50 bg-surface p-4"
+              className="neu-raised-sm rounded-2xl p-4"
             >
               <kpi.icon className="mb-2 h-4 w-4 text-primary" />
               <p className="text-[11px] text-muted-foreground">{kpi.label}</p>
@@ -339,7 +339,7 @@ function AnimateSector({ sector }: { sector: SectorPreview }) {
             <span className="font-medium text-foreground">{sector.progressLabel}</span>
             <span className="font-semibold text-primary">{sector.progressNow}</span>
           </div>
-          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted">
+          <div className="neu-inset mt-1.5 h-2.5 overflow-hidden rounded-full">
             <motion.div
               className="h-full rounded-full gradient-gold"
               initial={{ width: 0 }}
