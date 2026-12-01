@@ -1,21 +1,8 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { Search, Download, Rocket, Check } from "lucide-react";
-
-function FadeIn({ children, delay = 0, className }: { children: React.ReactNode; delay?: number; className?: string }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-50px" }}
-      transition={{ duration: 0.5, delay, ease: "easeOut" }}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
-}
+import { FadeIn } from "./fade-in";
+import { Scribble } from "./scribble";
 
 const steps = [
   {
@@ -23,8 +10,8 @@ const steps = [
     eyebrow: "Step 1",
     title: "Browse the library",
     description:
-      "Filter by sector, role or workflow. Every template is described in plain English - no jargon.",
-    chip: "No jargon",
+      "Filter by sector, role or workflow. Every template says in plain English what it does and who it's for.",
+    chip: "Plain English",
     accent: {
       tint: "from-blue-500/12 to-blue-500/0",
       iconText: "text-blue-600 dark:text-blue-400",
@@ -49,7 +36,7 @@ const steps = [
     eyebrow: "Step 3",
     title: "Deploy the same day",
     description:
-      "Open in Excel or Google Sheets, follow the included quick-start guide, and your team is live by close of business.",
+      "Open it in Excel or Google Sheets, follow the quick-start guide, and have your own numbers in before close of business.",
     chip: "Live today",
     accent: {
       tint: "from-emerald-500/12 to-emerald-500/0",
@@ -64,15 +51,12 @@ export default function HowItWorks() {
     <section className="bg-white py-20 lg:py-24">
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
         <FadeIn className="mx-auto mb-14 max-w-2xl text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-accent-dark">
-            How it works
-          </p>
-          <h2 className="mt-3 font-heading text-3xl font-semibold text-primary md:text-4xl">
-            From browse to live in three steps
+          <h2 className="font-heading text-3xl font-semibold text-primary md:text-4xl">
+            Three steps, <Scribble>one afternoon</Scribble>
           </h2>
-          <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-            No long onboarding. No consultants. No surprises. Pick a system,
-            pay once, run it today.
+          <p className="mt-4 text-base leading-relaxed text-muted-foreground">
+            Most people are working in their new file the same day they buy
+            it. Here&apos;s how that usually goes.
           </p>
         </FadeIn>
 

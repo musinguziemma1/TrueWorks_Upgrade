@@ -1,7 +1,7 @@
 "use client";
 
 import { Stethoscope, Heart, Church, GraduationCap, Briefcase, Landmark } from "lucide-react";
-import { motion } from "framer-motion";
+import { FadeIn } from "./fade-in";
 
 const sectors = [
   { name: "Hospitals & Clinics", icon: Stethoscope },
@@ -31,28 +31,16 @@ export default function TrustedBy() {
   return (
     <section className="relative overflow-hidden border-b border-border bg-white py-16 lg:py-20">
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
-        <motion.div
-          className="text-center"
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-50px" }}
-          transition={{ duration: 0.5, ease: "easeOut" }}
-        >
-          <span className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.22em] text-accent-dark">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
-            </span>
-            Trusted by professionals across the Globe
-          </span>
-          <h2 className="mt-4 font-heading text-2xl font-semibold text-primary sm:text-3xl">
-            Built for the organizations that keep the world running
+        <FadeIn className="text-center">
+          <h2 className="mx-auto max-w-3xl font-heading text-2xl font-semibold text-primary sm:text-3xl">
+            Made for the people who keep the books, the wards and the classrooms running
           </h2>
           <p className="mx-auto mt-3 max-w-2xl text-sm text-muted-foreground">
-            From hospitals to schools, NGOs to SMEs - TrueWorks systems support
-            everyday decisions across growing organizations.
+            Bursars, clinic managers, programme officers, church treasurers and
+            founders doing their own accounts. If that&apos;s you, you&apos;re
+            in the right place.
           </p>
-        </motion.div>
+        </FadeIn>
       </div>
 
       <div className="relative mt-10">

@@ -13,6 +13,7 @@ const BooksShowcase = dynamic(() => import("@/components/home/books-showcase"));
 const ShopByIndustry = dynamic(() => import("@/components/home/shop-by-industry"));
 const WhyTrueWorks = dynamic(() => import("@/components/home/why-trueworks"));
 const HowItWorks = dynamic(() => import("@/components/home/how-it-works"));
+const FounderNote = dynamic(() => import("@/components/home/founder-note"));
 const ProductShowcase = dynamic(() => import("@/components/home/product-showcase"));
 const Testimonials = dynamic(() => import("@/components/home/testimonials"));
 const Comparison = dynamic(() => import("@/components/home/comparison"));
@@ -81,6 +82,7 @@ export default function HomePage() {
       <BooksShowcase />
       <ShopByIndustry />
       <HowItWorks />
+      <FounderNote />
       <WhyTrueWorks />
       <ProductShowcase />
       <Testimonials />
