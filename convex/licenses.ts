@@ -2,6 +2,7 @@ import { internalMutation, mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import { getCurrentUser, requireAdmin, requireAdminSilent } from "./users";
 import { auditLog } from "./lib/audit";
+import { checkRateLimit } from "./rateLimit";
 import { sanitizeSearch } from "./lib/sanitize";
 
 /**
@@ -142,13 +143,20 @@ export const listAll = query({
 export const validate = mutation({
   args: { key: v.string(), email: v.string() },
   handler: async (ctx, args) => {
+    const key = args.key.trim().toUpperCase();
+    const email = args.email.trim().toLowerCase();
+    // Public endpoint: throttle per key and per email so keys can't be
+    // brute-forced and a known key's activations can't be burned in bulk.
+    await checkRateLimit(ctx, "license_validate_key", key, 10, 3_600_000);
+    await checkRateLimit(ctx, "license_validate_email", email, 20, 3_600_000);
+
     const license = await ctx.db
       .query("licenses")
-      .withIndex("by_key", (q) => q.eq("key", args.key.trim().toUpperCase()))
+      .withIndex("by_key", (q) => q.eq("key", key))
       .first();
     if (!license) return { valid: false, error: "License key not found" };
     if (license.status === "revoked") return { valid: false, error: "License key revoked" };
-    if (license.email.toLowerCase() !== args.email.toLowerCase()) return { valid: false, error: "License key does not match your email" };
+    if (license.email.toLowerCase() !== email) return { valid: false, error: "License key does not match your email" };
     if (license.activations >= license.maxActivations) return { valid: false, error: "Activation limit reached" };
     await ctx.db.patch(license._id, { activations: license.activations + 1 });
     return { valid: true, key: license.key, productName: license.productName };

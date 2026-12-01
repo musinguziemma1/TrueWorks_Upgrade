@@ -115,24 +115,32 @@ export const create = mutation({
   },
 });
 
+/**
+ * Admin-only: deactivate a subscriber by email. Previously public, which let
+ * anyone unsubscribe any address they knew. A self-service unsubscribe link
+ * must use a signed per-subscriber token, not a bare email.
+ */
 export const unsubscribe = mutation({
   args: { email: v.string() },
   handler: async (ctx, args) => {
+    await requireAdmin(ctx);
     const email = args.email.toLowerCase().trim();
     if (!email || !email.includes("@")) {
       throw new Error("Invalid email address");
     }
 
-    // Rate limit: max 5 unsubscribe attempts per email per hour
-    await checkRateLimit(ctx, "unsubscribe", email, 5, 3_600_000);
-
-    const results = await ctx.db
+    const subscriber = await ctx.db
       .query("subscribers")
       .withIndex("by_email", (q) => q.eq("email", email))
-      .collect();
-    if (results.length > 0) {
-      await ctx.db.patch(results[0]._id, { active: false });
-    }
+      .first();
+    if (!subscriber) return;
+    await ctx.db.patch(subscriber._id, { active: false });
+    await auditLog(ctx, {
+      action: "subscriber.unsubscribe",
+      entityType: "subscriber",
+      entityId: subscriber._id,
+      summary: `Unsubscribed "${email}"`,
+    });
   },
 });
 
