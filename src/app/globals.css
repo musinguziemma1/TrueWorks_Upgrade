@@ -282,7 +282,8 @@
    Soft extruded surfaces on the TrueWorks palette. Light sections sit on a
    cool navy-tinted grey; navy sections use the same idea in dark. Every
    surface keeps its text at AA contrast; depth never replaces a label. */
-.neu-home {
+.neu-home,
+.neu-site {
   --neu-bg: #e7ecf3;
   --neu-hi: rgb(255 255 255 / 0.92);
   --neu-lo: rgb(155 170 194 / 0.62);
@@ -381,5 +382,107 @@
   .neu-press:hover,
   .neu-gold:hover {
     transform: none !important;
+  }
+}
+
+/* ── Site-wide neumorphism (every page inside the site layout's <main>) ──
+   Applied through shared primitives (data-slot) and the light card styles
+   pages already use, so each page picks it up without per-page rewrites.
+   Navy panels (bg-white/5 style glass, gradients) are left alone; header,
+   footer, portals (dialogs, menus) and the admin area are outside the scope. */
+.neu-site {
+  background-color: var(--neu-bg);
+}
+/* Light grounds become the neumorphic ground */
+.neu-site :is(.bg-white, .bg-surface, .bg-background, .bg-card):not([data-slot="input"], [data-slot="textarea"], img) {
+  background-color: var(--neu-bg);
+}
+/* Raised: cards and light rounded containers */
+.neu-site [data-slot="card"],
+.neu-site :is(.shadow-card, .shadow-elevated, .shadow-soft),
+.neu-site :is(.rounded-xl, .rounded-2xl, .rounded-3xl):is(.bg-white, .bg-surface, .bg-card).border:not(.border-dashed) {
+  border-color: transparent !important;
+  box-shadow: 9px 9px 20px var(--neu-lo), -9px -9px 20px var(--neu-hi) !important;
+}
+/* Small raised: chips and buttons that already carried a small shadow */
+.neu-site :is(.shadow-sm, .shadow-md):not([data-slot="input"]):not(.bg-primary, .bg-accent, .gradient-gold) {
+  border-color: transparent !important;
+  box-shadow: 5px 5px 12px var(--neu-lo), -5px -5px 12px var(--neu-hi) !important;
+}
+/* Pressed: dashed empty states, fields, tracks */
+.neu-site .border-dashed:is(.bg-white, .bg-surface, .bg-card, .bg-background, .bg-muted, .bg-transparent, :not([class*="bg-"])) {
+  border-color: transparent !important;
+  background-color: var(--neu-bg);
+  box-shadow: inset 5px 5px 11px var(--neu-lo), inset -5px -5px 11px var(--neu-hi);
+}
+.neu-site :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]) {
+  background-color: var(--neu-bg) !important;
+  border-color: transparent !important;
+  box-shadow: inset 4px 4px 9px var(--neu-lo), inset -4px -4px 9px var(--neu-hi) !important;
+}
+.neu-site :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]):focus-visible {
+  box-shadow: inset 4px 4px 9px var(--neu-lo), inset -4px -4px 9px var(--neu-hi), 0 0 0 2px var(--color-accent) !important;
+}
+.neu-site [data-slot="progress-track"] {
+  background-color: var(--neu-bg);
+  box-shadow: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi);
+}
+/* Buttons: keep each variant's colour, add depth and a press-in */
+.neu-site [data-slot="button"] {
+  box-shadow: 5px 5px 12px var(--neu-lo), -5px -5px 12px var(--neu-hi);
+  transition: box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1), transform 220ms cubic-bezier(0.16, 1, 0.3, 1), background-color 200ms ease, color 200ms ease;
+}
+.neu-site [data-slot="button"]:is([data-variant="outline"], [data-variant="ghost"], [data-variant="secondary"]) {
+  background-color: var(--neu-bg);
+  border-color: transparent;
+}
+.neu-site [data-slot="button"][data-variant="ghost"]:not(:hover) {
+  box-shadow: none;
+}
+.neu-site [data-slot="button"][data-variant="link"] {
+  box-shadow: none;
+}
+.neu-site [data-slot="button"]:not(:disabled):active {
+  transform: translateY(1px);
+  box-shadow: inset 4px 4px 9px var(--neu-lo), inset -4px -4px 9px var(--neu-hi);
+}
+/* Tabs: an inset tray with a raised active tab */
+.neu-site [data-slot="tabs-list"] {
+  background-color: var(--neu-bg);
+  box-shadow: inset 4px 4px 9px var(--neu-lo), inset -4px -4px 9px var(--neu-hi);
+  border-radius: 1rem;
+  padding: 0.3rem;
+}
+.neu-site [data-slot="tabs-trigger"][data-active] {
+  background-color: var(--neu-bg);
+  box-shadow: 4px 4px 9px var(--neu-lo), -4px -4px 9px var(--neu-hi);
+}
+/* Accordion items (FAQ) as raised plates */
+.neu-site [data-slot="accordion-item"] {
+  background-color: var(--neu-bg);
+  border: 0 !important;
+  border-radius: 1.25rem;
+  margin-bottom: 1rem;
+  padding: 0 1.25rem;
+  box-shadow: 7px 7px 16px var(--neu-lo), -7px -7px 16px var(--neu-hi);
+}
+/* Tables sit in a raised panel */
+.neu-site [data-slot="table-container"] {
+  background-color: var(--neu-bg);
+  border-radius: 1.25rem;
+  box-shadow: 7px 7px 16px var(--neu-lo), -7px -7px 16px var(--neu-hi);
+}
+/* Checkbox / radio / switch: pressed wells */
+.neu-site :is([data-slot="checkbox"], [data-slot="radio-group-item"], [data-slot="switch"]):not([data-checked]) {
+  background-color: var(--neu-bg);
+  border-color: transparent;
+  box-shadow: inset 2px 2px 5px var(--neu-lo), inset -2px -2px 5px var(--neu-hi);
+}
+@media (prefers-reduced-motion: reduce) {
+  .neu-site [data-slot="button"] {
+    transition: none;
+  }
+  .neu-site [data-slot="button"]:active {
+    transform: none;
   }
 }
