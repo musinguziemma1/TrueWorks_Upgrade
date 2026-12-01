@@ -103,7 +103,7 @@ export default function AdminHeader() {
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-border bg-white/95 px-4 backdrop-blur-md lg:px-6">
+      <header className="skeu-toolbar sticky top-0 z-30 flex h-16 items-center justify-between gap-4 px-4 lg:px-6">
         {/* Left: mobile menu + page title */}
         <div className="flex items-center gap-3">
           <Button
@@ -116,15 +116,15 @@ export default function AdminHeader() {
             <Menu className="h-5 w-5" />
           </Button>
           <div className="hidden flex-col sm:flex">
-            <span className="text-sm font-semibold text-muted-foreground">{settings.siteName} Admin</span>
-            <span className="text-xs text-muted-foreground/70">{pageTitle}</span>
+            <span className="text-sm font-semibold text-primary [text-shadow:0_1px_0_#fff]">{settings.siteName} Admin</span>
+            <span className="text-xs text-muted-foreground [text-shadow:0_1px_0_#fff]">{pageTitle}</span>
           </div>
         </div>
 
         {/* Center: global search trigger */}
         <Button
           variant="outline"
-          className="relative h-9 w-full max-w-md justify-between rounded-lg border-border/80 bg-surface/60 px-3 text-sm font-normal text-muted-foreground shadow-none transition-colors hover:bg-surface hover:text-foreground"
+          className="skeu-well relative h-9 w-full max-w-md justify-between rounded-full px-4 text-sm font-normal text-muted-foreground transition-colors hover:text-foreground"
           onClick={() => setSearchOpen(true)}
         >
           <span className="flex items-center gap-2">
@@ -132,7 +132,7 @@ export default function AdminHeader() {
             <span className="hidden sm:inline">Search pages, products, orders...</span>
             <span className="sm:hidden">Search...</span>
           </span>
-          <kbd className="hidden items-center gap-0.5 rounded border border-border/80 bg-background px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground sm:inline-flex">
+          <kbd className="skeu-key hidden items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground sm:inline-flex">
             <Command className="h-3 w-3" />K
           </kbd>
         </Button>
@@ -141,12 +141,12 @@ export default function AdminHeader() {
         <div className="flex items-center gap-1.5 sm:gap-2">
           <DropdownMenu>
             <DropdownMenuTrigger
-              className="relative flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-surface hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              className="skeu-key relative flex h-9 w-9 items-center justify-center rounded-lg text-primary/80 outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
               aria-label="Notifications"
             >
               <Bell className="h-5 w-5" />
               {unreadCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-white">
+                <span className="skeu-jewel absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white">
                   {unreadCount}
                 </span>
               )}
@@ -203,7 +203,7 @@ export default function AdminHeader() {
           </DropdownMenu>
 
           <DropdownMenu>
-            <DropdownMenuTrigger className="flex h-9 items-center gap-2 rounded-lg px-2 text-foreground outline-none transition-colors hover:bg-surface focus-visible:ring-2 focus-visible:ring-ring">
+            <DropdownMenuTrigger className="skeu-key flex h-9 items-center gap-2 rounded-lg px-2 text-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring">
               <Avatar className="h-7 w-7" size="sm">
                 {user?.avatar ? (
                   <Image src={user.avatar} alt={user.name ?? "Admin"} width={28} height={28} className="h-full w-full rounded-full object-cover" />

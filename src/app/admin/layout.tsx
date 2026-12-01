@@ -3,6 +3,7 @@ import AdminHeader from "@/components/layout/admin-header";
 import { AdminSidebarProvider } from "@/components/layout/admin-sidebar-context";
 import { AuthGate } from "@/components/auth/auth-gate";
 import { requireStaff } from "@/lib/auth/server";
+import "./skeuomorphic.css";
 
 export default async function AdminRootLayout({ children }: { children: React.ReactNode }) {
   // Server-side session check: validates the HttpOnly IAM session cookie and
@@ -12,7 +13,7 @@ export default async function AdminRootLayout({ children }: { children: React.Re
 
   return (
     <AdminSidebarProvider>
-      <div className="min-h-screen bg-surface">
+      <div className="skeu-admin min-h-screen">
         <AdminSidebar />
         <div className="lg:pl-72">
           <AdminHeader />

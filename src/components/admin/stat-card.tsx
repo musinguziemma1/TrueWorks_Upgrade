@@ -62,7 +62,7 @@ export function StatCard({
         ) : (
           <span
             className={cn(
-              "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-transform duration-200 group-hover/card:scale-105",
+              "skeu-chip inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-transform duration-200 group-hover/card:scale-105",
               tint
             )}
           >

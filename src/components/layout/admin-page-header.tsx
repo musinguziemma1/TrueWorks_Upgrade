@@ -21,7 +21,7 @@ export function AdminPageHeader({
   return (
     <div
       className={cn(
-        "flex flex-col gap-4 pb-6 mb-6 border-b border-border/60",
+        "skeu-titleplate flex flex-col gap-4 pb-6 mb-6",
         className
       )}
     >

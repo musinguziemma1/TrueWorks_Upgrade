@@ -135,12 +135,12 @@ export default function AdminSidebar() {
 
       <aside
         className={cn(
-          "fixed top-0 left-0 z-50 h-full w-72 flex flex-col bg-[#0B2545] transition-transform duration-300 ease-out",
+          "skeu-leather fixed top-0 left-0 z-50 h-full w-72 flex flex-col transition-transform duration-300 ease-out",
           mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         )}
       >
         {/* Brand */}
-        <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/10 px-4">
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-black/40 px-4 shadow-[0_1px_0_rgba(255,255,255,0.06)]">
           <Link
             href="/admin"
             className="flex items-center transition-opacity hover:opacity-90"
@@ -166,9 +166,9 @@ export default function AdminSidebar() {
               return (
                 <div key={section.title}>
                   {sectionIndex > 0 && (
-                    <div className="mb-4 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+                    <div className="skeu-seam mb-5 h-2" aria-hidden="true" />
                   )}
-                  <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.15em] text-white/30">
+                  <p className="skeu-deboss mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-white/45">
                     {section.title}
                   </p>
                   <ul className="space-y-0.5">
@@ -183,13 +183,13 @@ export default function AdminSidebar() {
                           className={cn(
                             "group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium outline-none transition-all duration-200",
                             active
-                              ? "bg-white/10 text-white"
-                              : "text-white/85 hover:bg-white/[0.04] hover:text-white"
+                              ? "skeu-pocket text-white"
+                              : "text-white/85 hover:bg-white/[0.05] hover:text-white hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
                           )}
                         >
                           {active && (
                             <span
-                              className="absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-r-full bg-[#B8860B]"
+                              className="skeu-lamp absolute left-[3px] top-1/2 h-1.5 w-1.5 -translate-y-1/2 rounded-full"
                               aria-hidden="true"
                             />
                           )}
@@ -217,17 +217,17 @@ export default function AdminSidebar() {
         </nav>
 
         {/* User mini profile */}
-        <div className="shrink-0 border-t border-white/10 bg-white/[0.02] p-4">
+        <div className="shrink-0 border-t border-black/40 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
           <Link
             href="/admin/profile"
-            className="flex items-center gap-3 rounded-lg transition-colors hover:bg-white/[0.04]"
+            className="skeu-pocket flex items-center gap-3 rounded-lg p-2.5 transition-colors hover:bg-white/[0.04]"
             onClick={() => setMobileOpen(false)}
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#B8860B]/30 to-[#B8860B]/10 ring-1 ring-white/10">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-b from-[#f6dc8c] via-[#c4930f] to-[#8b6914] p-[2px] shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
               {user?.avatar ? (
-                <NextImage src={user.avatar} alt={user.name ?? "Admin"} width={36} height={36} className="h-full w-full object-cover" />
+                <NextImage src={user.avatar} alt={user.name ?? "Admin"} width={36} height={36} className="h-full w-full rounded-full object-cover" />
               ) : (
-                <span className="text-xs font-bold text-white">
+                <span className="flex h-full w-full items-center justify-center rounded-full bg-[#0B2545] text-xs font-bold text-white shadow-[inset_0_1px_2px_rgba(0,0,0,0.5)]">
                   {(user?.name?.[0] ?? "A").toUpperCase()}
                 </span>
               )}
