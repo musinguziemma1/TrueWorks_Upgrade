@@ -14,7 +14,7 @@ export default function HeroButtons({ onExploreClick, onDemoClick }: HeroButtons
     <div className="flex flex-col sm:flex-row gap-4 items-start">
       {/* Primary CTA - Browse Templates */}
       <motion.button
-        className="neu-gold group relative px-7 py-3.5 text-[#04101F] font-body font-bold text-base rounded-2xl overflow-hidden"
+        className="group relative px-7 py-3.5 bg-gradient-to-r from-[#DAA520] to-[#B8860B] text-[#04101F] font-body font-bold text-base rounded-xl overflow-hidden transition-all duration-300"
         variants={buttonHover}
         initial="rest"
         whileHover="hover"
@@ -23,7 +23,7 @@ export default function HeroButtons({ onExploreClick, onDemoClick }: HeroButtons
       >
         {/* Button glow effect */}
         <motion.div
-          className="absolute inset-0 rounded-2xl"
+          className="absolute inset-0 bg-gradient-to-r from-[#DAA520] to-[#B8860B] rounded-xl"
           variants={glowEffect}
           initial="rest"
           whileHover="hover"
@@ -52,7 +52,7 @@ export default function HeroButtons({ onExploreClick, onDemoClick }: HeroButtons
 
       {/* Secondary CTA - Get Free Template */}
       <motion.button
-        className="neu-dark-raised-sm neu-press group relative px-7 py-3.5 border text-white font-body font-semibold text-base rounded-2xl overflow-hidden"
+        className="group relative px-7 py-3.5 bg-transparent border-2 border-white/20 text-white font-body font-semibold text-base rounded-xl overflow-hidden backdrop-blur-sm"
         variants={outlineButtonHover}
         initial="rest"
         whileHover="hover"
@@ -61,7 +61,7 @@ export default function HeroButtons({ onExploreClick, onDemoClick }: HeroButtons
       >
         <div className="relative flex items-center gap-3">
           <motion.div
-            className="neu-dark-inset flex items-center justify-center w-6 h-6 rounded-full text-[#DAA520]"
+            className="flex items-center justify-center w-6 h-6 bg-white/10 rounded-full"
             whileHover={{ scale: 1.1, backgroundColor: 'rgba(227, 188, 63, 0.2)' }}
             transition={{ duration: 0.3 }}
           >
@@ -72,7 +72,7 @@ export default function HeroButtons({ onExploreClick, onDemoClick }: HeroButtons
         
         {/* Border glow on hover */}
         <motion.div
-          className="absolute inset-0 rounded-2xl"
+          className="absolute inset-0 rounded-xl"
           initial={{ boxShadow: '0 0 0 rgba(227, 188, 63, 0)' }}
           whileHover={{ boxShadow: '0 0 20px rgba(227, 188, 63, 0.3)' }}
           transition={{ duration: 0.3 }}

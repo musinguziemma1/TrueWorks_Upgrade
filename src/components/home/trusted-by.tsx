@@ -16,8 +16,8 @@ const duplicated = [...sectors, ...sectors];
 
 function MarqueeItem({ name, icon: Icon }: { name: string; icon: React.ComponentType<{ className?: string }> }) {
   return (
-    <div className="group mx-3 flex shrink-0 items-center gap-3 rounded-full neu-raised-sm neu-press px-6 py-3">
-      <div className="relative flex h-9 w-9 items-center justify-center rounded-full neu-inset">
+    <div className="group mx-3 flex shrink-0 items-center gap-3 rounded-full border border-border/80 bg-gradient-to-b from-white to-surface px-6 py-3 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_8px_24px_rgba(227,188,63,0.18)]">
+      <div className="relative flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-primary/15 to-primary/5 ring-1 ring-primary/20">
         <Icon className="h-4 w-4 text-primary transition-transform duration-300 group-hover:scale-110" />
       </div>
       <span className="whitespace-nowrap text-sm font-semibold tracking-wide text-muted transition-colors duration-300 group-hover:text-foreground">
@@ -29,7 +29,7 @@ function MarqueeItem({ name, icon: Icon }: { name: string; icon: React.Component
 
 export default function TrustedBy() {
   return (
-    <section className="relative overflow-hidden neu-surface py-16 lg:py-20">
+    <section className="relative overflow-hidden border-b border-border bg-white py-16 lg:py-20">
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
         <FadeIn className="text-center">
           <h2 className="mx-auto max-w-3xl font-heading text-2xl font-semibold text-primary sm:text-3xl">
@@ -44,8 +44,8 @@ export default function TrustedBy() {
       </div>
 
       <div className="relative mt-10">
-        <div className="absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-[#e7ecf3] to-transparent sm:w-40" />
-        <div className="absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-[#e7ecf3] to-transparent sm:w-40" />
+        <div className="absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-white to-transparent sm:w-40" />
+        <div className="absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-white to-transparent sm:w-40" />
 
         <div className="group/marquee relative overflow-hidden py-3">
           <div className="trusted-marquee flex w-max group-hover/marquee:[animation-play-state:paused] group-focus-within/marquee:[animation-play-state:paused]">

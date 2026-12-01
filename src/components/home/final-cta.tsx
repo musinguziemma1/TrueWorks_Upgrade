@@ -33,7 +33,7 @@ export default function FinalCTA() {
           <Link href="/store">
             <Button
               size="lg"
-              className="neu-gold h-auto rounded-2xl px-8 py-4 text-sm font-semibold"
+              className="h-auto gradient-gold px-8 py-4 text-sm font-semibold text-primary-dark shadow-lg shadow-accent/25 transition-all hover:shadow-xl hover:shadow-accent/30 hover:brightness-105"
             >
               Browse the templates
               <ArrowRight className="ml-2 h-4 w-4" />
@@ -41,7 +41,7 @@ export default function FinalCTA() {
           </Link>
           <Link
             href="/contact"
-            className="neu-dark-raised-sm neu-press inline-flex h-auto items-center gap-2 rounded-2xl border px-8 py-4 text-sm font-semibold text-white"
+            className="inline-flex h-auto items-center gap-2 rounded-md border border-white/25 px-8 py-4 text-sm font-semibold text-white transition-colors hover:border-accent/50 hover:bg-white/10"
           >
             Ask us a question
             <MessageCircle className="h-4 w-4" />

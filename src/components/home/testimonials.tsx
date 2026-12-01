@@ -61,7 +61,7 @@ export default function Testimonials() {
   const t = testimonials[current];
 
   return (
-    <section className="neu-surface py-20 lg:py-24">
+    <section className="bg-surface py-20 lg:py-24">
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
         <FadeIn className="mx-auto mb-12 max-w-3xl">
           <h2 className="font-heading text-3xl font-semibold text-primary md:text-4xl">
@@ -74,7 +74,7 @@ export default function Testimonials() {
 
         <FadeIn delay={0.1} className="relative mx-auto max-w-3xl">
           <figure
-            className="neu-raised relative overflow-hidden rounded-[2rem]"
+            className="relative overflow-hidden rounded-2xl border border-border/70 bg-white shadow-card"
             onMouseEnter={() => setPaused(true)}
             onMouseLeave={() => setPaused(false)}
             onFocus={() => setPaused(true)}
@@ -131,7 +131,7 @@ export default function Testimonials() {
                       setIndex(i);
                     }}
                     className={`h-2 rounded-full transition-all duration-300 ${
-                      i === current ? "w-8 bg-accent" : "neu-inset w-3"
+                      i === current ? "w-8 bg-accent" : "w-2 bg-border hover:bg-muted"
                     }`}
                     aria-label={`Go to review ${i + 1}`}
                   />
@@ -141,14 +141,14 @@ export default function Testimonials() {
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => go(-1)}
-                  className="neu-raised-sm neu-press flex h-11 w-11 items-center justify-center rounded-full text-primary"
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-white text-primary shadow-sm transition-all hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-elevated"
                   aria-label="Previous review"
                 >
                   <ChevronLeft className="h-5 w-5" />
                 </button>
                 <button
                   onClick={() => go(1)}
-                  className="neu-raised-sm neu-press flex h-11 w-11 items-center justify-center rounded-full text-primary"
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-white text-primary shadow-sm transition-all hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-elevated"
                   aria-label="Next review"
                 >
                   <ChevronRight className="h-5 w-5" />

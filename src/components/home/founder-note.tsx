@@ -7,12 +7,16 @@ import { Scribble } from "./scribble";
 // Quotes are taken from the About page; keep both in sync if either changes.
 export default function FounderNote() {
   return (
-    <section className="relative overflow-hidden neu-surface py-20 lg:py-24">
+    <section className="relative overflow-hidden bg-surface py-20 lg:py-24">
       <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-6 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20 lg:px-8">
         <FadeIn className="relative mx-auto w-full max-w-sm">
           {/* A pinned print rather than a perfect rounded card */}
-          <div className="neu-raised relative rounded-[2rem] p-4 pb-12">
-                        <div className="relative aspect-[4/5] overflow-hidden rounded-[1.5rem] bg-primary/10">
+          <div className="relative -rotate-2 rounded-sm bg-white p-3 pb-12 shadow-[0_18px_40px_-18px_rgba(11,37,69,0.45)] transition-transform duration-500 hover:rotate-0">
+            <span
+              className="absolute -top-3 left-1/2 h-6 w-24 -translate-x-1/2 rotate-3 bg-accent/30 backdrop-blur-[1px]"
+              aria-hidden
+            />
+            <div className="relative aspect-[4/5] overflow-hidden bg-primary/10">
               <Image
                 src="/images/founder-gerald-muwonge.jpg"
                 alt="Gerald Muwonge, founder of TrueWorks Ventures"
@@ -47,7 +51,7 @@ export default function FounderNote() {
             </p>
           </div>
 
-          <figure className="neu-inset mt-8 rounded-3xl p-6">
+          <figure className="mt-8 border-l-4 border-accent pl-5">
             <blockquote className="font-heading text-xl leading-snug text-primary sm:text-2xl">
               &ldquo;Better systems make better organizations. That&apos;s the
               whole game.&rdquo;

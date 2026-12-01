@@ -48,7 +48,7 @@ const steps = [
 
 export default function HowItWorks() {
   return (
-    <section className="neu-surface py-20 lg:py-24">
+    <section className="bg-white py-20 lg:py-24">
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
         <FadeIn className="mx-auto mb-14 max-w-2xl text-center">
           <h2 className="font-heading text-3xl font-semibold text-primary md:text-4xl">
@@ -70,14 +70,14 @@ export default function HowItWorks() {
           <div className="grid grid-cols-1 gap-6 md:grid-cols-3 lg:gap-8">
             {steps.map((step, i) => (
               <FadeIn key={step.title} delay={i * 0.1}>
-                <div className="neu-raised neu-press group relative h-full overflow-hidden rounded-3xl p-7">
+                <div className="group relative h-full overflow-hidden rounded-2xl border border-border/70 bg-surface p-7 transition-all duration-300 hover:-translate-y-1 hover:border-accent/40 hover:bg-white hover:shadow-elevated">
                   <div
                     className={`pointer-events-none absolute inset-0 bg-gradient-to-br opacity-0 transition-opacity duration-500 group-hover:opacity-100 ${step.accent.tint}`}
                     aria-hidden
                   />
                   <div className="relative flex items-center gap-3">
                     <span
-                      className={`neu-inset flex h-14 w-14 items-center justify-center rounded-2xl ${step.accent.ring} ${step.accent.iconText} transition-transform duration-300 group-hover:scale-110`}
+                      className={`flex h-14 w-14 items-center justify-center rounded-2xl bg-white shadow-soft ring-1 ${step.accent.ring} ${step.accent.iconText} transition-transform duration-300 group-hover:scale-110`}
                     >
                       <step.icon className="h-6 w-6" />
                     </span>
@@ -91,7 +91,7 @@ export default function HowItWorks() {
                   <p className="relative mt-2 text-sm leading-relaxed text-muted-foreground">
                     {step.description}
                   </p>
-                  <div className="neu-raised-sm relative mt-5 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-accent-dark">
+                  <div className="relative mt-5 inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent/5 px-2.5 py-1 text-[11px] font-semibold text-accent-dark">
                     <Check className="h-3 w-3" />
                     {step.chip}
                   </div>

@@ -21,7 +21,7 @@ export default function HeroProgress({
       {Array.from({ length: totalSlides }, (_, index) => (
         <div
           key={index}
-          className="neu-dark-inset relative h-1.5 flex-1 rounded-full overflow-hidden"
+          className="relative h-1 flex-1 bg-white/20 rounded-full overflow-hidden"
         >
           {index === currentSlide && autoPlay && (
             <motion.div

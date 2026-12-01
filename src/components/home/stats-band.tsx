@@ -16,15 +16,15 @@ export default function StatsBand() {
     <section className="relative overflow-hidden py-14 lg:py-16">
       <NavyBackground intensity="subtle" />
 
-      <div className="relative mx-auto grid max-w-7xl grid-cols-1 gap-2 px-6 sm:grid-cols-2 lg:grid-cols-4 lg:px-8">
+      <div className="relative mx-auto grid max-w-7xl grid-cols-1 divide-y divide-white/10 px-6 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x lg:px-8">
         {stats.map((stat) => {
           return (
             <div
               key={stat.label}
-              className="neu-dark-raised group m-2 flex items-center justify-center gap-4 rounded-3xl border px-6 py-6"
+              className="group flex items-center justify-center gap-4 px-6 py-6 lg:py-2"
             >
               <span
-                className={`neu-dark-inset flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl`}
+                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${stat.tint} ring-1 ${stat.ring} transition-transform duration-300 group-hover:scale-110`}
               >
                 <stat.icon className={`h-5 w-5 ${stat.iconText}`} />
               </span>

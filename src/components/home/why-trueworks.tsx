@@ -51,8 +51,8 @@ export default function WhyTrueWorks() {
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {promises.map((item, i) => (
             <FadeIn key={item.title} delay={i * 0.08}>
-              <div className="neu-dark-raised neu-press group relative h-full rounded-3xl border p-7">
-                <span className="neu-dark-inset flex h-11 w-11 items-center justify-center rounded-full text-accent-light">
+              <div className="group relative h-full rounded-2xl border border-white/10 bg-white/[0.04] p-7 transition-colors duration-300 hover:border-accent/40 hover:bg-white/[0.07]">
+                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-accent/15 text-accent-light transition-transform duration-300 group-hover:-rotate-6">
                   <item.icon className="h-5 w-5" />
                 </span>
                 <h3 className="mt-5 font-heading text-lg font-semibold text-white">
@@ -67,9 +67,9 @@ export default function WhyTrueWorks() {
         </div>
 
         <FadeIn delay={0.3} className="mt-12">
-          <div className="neu-dark-inset flex flex-col items-start justify-between gap-4 rounded-3xl p-6 sm:flex-row sm:items-center sm:p-8">
+          <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-dashed border-white/20 p-6 sm:flex-row sm:items-center sm:p-8">
             <div className="flex items-start gap-3">
-              <span className="neu-dark-raised-sm flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-accent-light">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent-light">
                 <MessageCircle className="h-5 w-5" />
               </span>
               <div>
@@ -85,7 +85,7 @@ export default function WhyTrueWorks() {
             </div>
             <a
               href="/contact"
-              className="neu-gold group inline-flex shrink-0 items-center gap-1.5 rounded-2xl px-5 py-2.5 text-sm font-semibold"
+              className="group inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-primary-dark transition-colors hover:bg-accent-light"
             >
               Talk to us
               <span className="transition-transform group-hover:translate-x-0.5">→</span>

@@ -89,7 +89,7 @@ export default function ShopByIndustry() {
       <section className="relative overflow-hidden py-20 lg:py-24">
         <NavyBackground />
         <div className="relative mx-auto max-w-7xl px-6 lg:px-8">
-          <div className="neu-dark-inset mx-auto max-w-md rounded-3xl px-6 py-10 text-center">
+          <div className="mx-auto max-w-md rounded-2xl border border-white/15 bg-white/5 px-6 py-10 text-center backdrop-blur">
             <p className="font-heading text-base font-semibold text-white">
               Industries unavailable right now
             </p>
@@ -156,7 +156,7 @@ function ShopByIndustryInner() {
             {Array.from({ length: 8 }).map((_, i) => (
               <div
                 key={i}
-                className="neu-dark-raised animate-pulse rounded-3xl border p-6"
+                className="animate-pulse rounded-xl border border-white/10 bg-white/5 p-6 backdrop-blur-sm"
               >
                 <div className="h-12 w-12 rounded-xl bg-white/10" />
                 <div className="mt-4 h-4 w-24 rounded bg-white/10" />
@@ -230,7 +230,7 @@ function ShopByIndustryInner() {
                   >
                     <Link
                       href={`/store?category=${encodeURIComponent(cat.name)}`}
-                      className="neu-dark-raised neu-press group flex h-full flex-col items-start gap-4 rounded-3xl border p-6 transition-all duration-300 hover:-translate-y-1 hover:border-[#DAA520]/50 hover:bg-white/10 hover:shadow-elevated"
+                      className="group flex h-full flex-col items-start gap-4 rounded-xl border border-white/10 bg-white/5 p-6 backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#DAA520]/50 hover:bg-white/10 hover:shadow-elevated"
                     >
                       <div className="flex w-full items-start justify-between">
                         <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#DAA520] text-[#071A33] transition-colors duration-300 group-hover:bg-[#DAA520]/90">

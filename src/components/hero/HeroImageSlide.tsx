@@ -47,7 +47,7 @@ export default function HeroImageSlide({ slide, isActive }: HeroImageSlideProps)
               data-parallax="0.7"
             >
               <div className="absolute inset-[7%] rounded-full bg-[#DAA520]/10 blur-3xl" />
-              <div className="absolute inset-0 overflow-hidden rounded-[2rem] neu-dark-raised backdrop-blur-[2px]">
+              <div className="absolute inset-0 overflow-hidden rounded-[2rem] border border-white/10 bg-white/[0.025] shadow-[0_30px_100px_rgba(0,0,0,0.35)] backdrop-blur-[2px]">
                 <Image
                   src={heroImages[slide.id]}
                   alt={`${slide.title} TrueWorks dashboard workspace`}
