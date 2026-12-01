@@ -3,6 +3,9 @@ import { v } from "convex/values";
 
 export default defineSchema({
   users: defineTable({
+    // Stable external user ID ("tw_…"), issued by the first-party IAM and used
+    // as the JWT subject. The name is historical (Clerk era); carts, returns
+    // and GDPR exports key on it, so renaming needs a data migration.
     clerkId: v.optional(v.string()),
     tokenIdentifier: v.string(),
     email: v.string(),

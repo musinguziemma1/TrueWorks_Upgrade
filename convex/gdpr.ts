@@ -38,12 +38,12 @@ export const exportMyData = query({
             .withIndex("by_customerId", (q) => q.eq("customerId", customer._id))
             .collect()
         : [],
-      // Cart by Clerk ID
+      // Cart by external user ID (clerkId field)
       ctx.db
         .query("carts")
         .withIndex("by_clerkId", (q) => q.eq("clerkId", user.clerkId ?? ""))
         .first(),
-      // Returns by Clerk ID
+      // Returns by external user ID (clerkId field)
       ctx.db
         .query("returns")
         .withIndex("by_clerkId", (q) => q.eq("clerkId", user.clerkId ?? ""))
