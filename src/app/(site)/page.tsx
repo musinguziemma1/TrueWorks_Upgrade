@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import dynamic from "next/dynamic";
 import Hero from "@/components/home/hero";
+import TrustedBy from "@/components/home/trusted-by";
 import StatsBand from "@/components/home/stats-band";
 import { serializeJsonLd } from "@/lib/json-ld";
-import { archivo } from "@/components/home/catalog/font";
 
 // Revalidate the homepage every 5 minutes to improve TTFB
 export const revalidate = 300;
@@ -70,17 +70,18 @@ export default function HomePage() {
   };
 
   return (
-    <div className={`${archivo.variable} catalog`}>
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(websiteJsonLd) }}
       />
       <Hero />
+      <TrustedBy />
       <StatsBand />
       <FeaturedProducts />
+      <BooksShowcase />
       <ShopByIndustry />
       <HowItWorks />
-      <BooksShowcase />
       <FounderNote />
       <WhyTrueWorks />
       <ProductShowcase />
@@ -88,7 +89,7 @@ export default function HomePage() {
       <Comparison />
       <FreeResource />
       <FinalCTA />
-    </div>
+    </>
   );
 }
 
